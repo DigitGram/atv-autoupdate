@@ -28,6 +28,7 @@ from . import N_, PluginLanguageDomain, _, ngettext
 from .schedule import DAY_PRESETS, current_slot, next_slot
 
 VERSION = "0.1.0"
+AUTHOR = "DigitGram"
 RUNNER = join(dirname(__file__), "runner.py")
 STATE_FILE = "/etc/enigma2/atvautoupdate.state"
 REBOOT_FLAG = "/etc/enigma2/atvautoupdate.reboot"
@@ -170,6 +171,20 @@ def selectedDays():
 def safetyMargin():
 	durations = loadState().get("durations", [])
 	return max(RECORDING_MARGIN, 2 * max(durations, default=0))
+
+
+def aboutText():
+	receiver = f"{BoxInfo.getItem('displaybrand') or ''} {BoxInfo.getItem('displaymodel') or boxName()}".strip()
+	image = f"{BoxInfo.getItem('displaydistro') or 'openATV'} {BoxInfo.getItem('imageversion') or ''}".strip()
+	return "\n".join([
+		f"ATV AutoUpdate {VERSION}",
+		_("Author: %s") % AUTHOR,
+		"",
+		_("Installs openATV online updates automatically on a schedule, only in standby and only when the feed traffic light is green."),
+		"",
+		_("Receiver: %s") % receiver,
+		_("Image: %s") % image,
+	])
 
 
 def boxName():
@@ -495,6 +510,7 @@ class AutoUpdateSetup(Setup):
 		choices = [
 			(_("Show log"), "log"),
 			(_("Update now"), "update"),
+			(_("About"), "about"),
 		]
 		self.session.openWithCallback(self.moreChosen, ChoiceBox, title=_("ATV AutoUpdate"), list=choices)
 
@@ -502,6 +518,8 @@ class AutoUpdateSetup(Setup):
 		action = choice and choice[1]
 		if action == "log":
 			self.session.open(AutoUpdateLog)
+		elif action == "about":
+			self.session.open(MessageBox, aboutText(), MessageBox.TYPE_INFO, title=_("About ATV AutoUpdate"))
 		elif action == "update":
 			if updater.busy:
 				self.session.open(MessageBox, _("An update run is already in progress."), MessageBox.TYPE_INFO, timeout=5)

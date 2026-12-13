@@ -113,7 +113,7 @@ def install_stubs():
 	module("Components.ScrollLabel", ScrollLabel=object)
 	module("Components.Sources")
 	module("Components.Sources.StaticText", StaticText=object)
-	module("Components.SystemInfo", BoxInfo=types.SimpleNamespace(getItem=lambda key, default=None: {"BoxName": "vuuno4kse", "UpdateLimit": 200, "distro": "openatv"}.get(key, default)))
+	module("Components.SystemInfo", BoxInfo=types.SimpleNamespace(getItem=lambda key, default=None: {"BoxName": "vuuno4kse", "UpdateLimit": 200, "distro": "openatv", "displaybrand": "Vu+", "displaymodel": "Uno4K SE", "displaydistro": "OpenATV", "imageversion": "7.6.0"}.get(key, default)))
 	module("Components.Task", job_manager=Jobs())
 	module("Plugins")
 	module("Plugins.Plugin", PluginDescriptor=types.SimpleNamespace(WHERE_SESSIONSTART=8, WHERE_PLUGINMENU=3))
@@ -497,6 +497,14 @@ class PluginTest(unittest.TestCase):
 		self.assertEqual(lines[3], datetime(2026, 12, 16).strftime("%a 16.12.2026  03:00"))
 		self.assertTrue(lines[6].endswith("Test run"))
 		self.assertEqual(lines[7], "   00:09:30  Traffic light for vuuno4kse: green")
+
+
+	def test_about(self):
+		text = plugin.aboutText()
+		self.assertIn(f"ATV AutoUpdate {plugin.VERSION}", text)
+		self.assertIn("Author: DigitGram", text)
+		self.assertIn("Receiver: Vu+ Uno4K SE", text)
+		self.assertIn("Image: OpenATV 7.6.0", text)
 
 
 if __name__ == "__main__":

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ATVAutoUpdate\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-14 00:39+0100\n"
+"POT-Creation-Date: 2026-12-14 00:54+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -121,6 +121,21 @@ msgid "No update in the time window."
 msgstr ""
 
 #, python-format
+msgid "Author: %s"
+msgstr ""
+
+msgid "Installs openATV online updates automatically on a schedule, only in standby and only when the feed traffic light is green."
+msgstr ""
+
+#, python-format
+msgid "Receiver: %s"
+msgstr ""
+
+#, python-format
+msgid "Image: %s"
+msgstr ""
+
+#, python-format
 msgid ""
 "The automatic update did not work:\n"
 "%s\n"
@@ -128,11 +143,14 @@ msgid ""
 "The receiver keeps working as before."
 msgstr ""
 
+msgid "Last run: never"
+msgstr ""
+
 #, python-format
 msgid "Last run (%(time)s): %(result)s"
 msgstr ""
 
-msgid "Last run: never"
+msgid "Automatic updates are switched off."
 msgstr ""
 
 #, python-format
@@ -140,9 +158,6 @@ msgid "Next run: %s"
 msgstr ""
 
 msgid "No day is selected."
-msgstr ""
-
-msgid "Automatic updates are switched off."
 msgstr ""
 
 msgid "Check now"
@@ -163,7 +178,13 @@ msgstr ""
 msgid "Update now"
 msgstr ""
 
+msgid "About"
+msgstr ""
+
 msgid "ATV AutoUpdate"
+msgstr ""
+
+msgid "About ATV AutoUpdate"
 msgstr ""
 
 msgid "Check the traffic light and install all updates now?"

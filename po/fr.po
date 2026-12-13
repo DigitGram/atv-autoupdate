@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ATVAutoUpdate\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-14 00:39+0100\n"
+"POT-Creation-Date: 2026-12-14 00:54+0100\n"
 "Language: fr\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -113,6 +113,21 @@ msgid "No update in the time window."
 msgstr "Aucune mise à jour pendant la plage horaire."
 
 #, python-format
+msgid "Author: %s"
+msgstr "Auteur : %s"
+
+msgid "Installs openATV online updates automatically on a schedule, only in standby and only when the feed traffic light is green."
+msgstr "Installe automatiquement les mises à jour en ligne d'openATV selon un planning, uniquement en veille et uniquement quand le feu du feed est au vert."
+
+#, python-format
+msgid "Receiver: %s"
+msgstr "Récepteur : %s"
+
+#, python-format
+msgid "Image: %s"
+msgstr "Image : %s"
+
+#, python-format
 msgid ""
 "The automatic update did not work:\n"
 "%s\n"
@@ -124,12 +139,15 @@ msgstr ""
 "\n"
 "Le récepteur continue de fonctionner comme avant."
 
+msgid "Last run: never"
+msgstr "Dernière exécution : jamais"
+
 #, python-format
 msgid "Last run (%(time)s): %(result)s"
 msgstr "Dernière exécution (%(time)s) : %(result)s"
 
-msgid "Last run: never"
-msgstr "Dernière exécution : jamais"
+msgid "Automatic updates are switched off."
+msgstr "Les mises à jour automatiques sont désactivées."
 
 #, python-format
 msgid "Next run: %s"
@@ -137,9 +155,6 @@ msgstr "Prochaine exécution : %s"
 
 msgid "No day is selected."
 msgstr "Aucun jour n'est sélectionné."
-
-msgid "Automatic updates are switched off."
-msgstr "Les mises à jour automatiques sont désactivées."
 
 msgid "Check now"
 msgstr "Vérifier"
@@ -159,8 +174,14 @@ msgstr "Afficher le journal"
 msgid "Update now"
 msgstr "Mettre à jour maintenant"
 
+msgid "About"
+msgstr "À propos"
+
 msgid "ATV AutoUpdate"
 msgstr ""
+
+msgid "About ATV AutoUpdate"
+msgstr "À propos d'ATV AutoUpdate"
 
 msgid "Check the traffic light and install all updates now?"
 msgstr "Vérifier le feu et installer toutes les mises à jour maintenant ?"
