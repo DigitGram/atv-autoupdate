@@ -1,0 +1,614 @@
+from datetime import datetime
+from json import dump, load, loads
+from os import remove
+from os.path import dirname, exists, join
+from shlex import quote
+from sys import maxsize
+from time import localtime, strftime, time
+
+from enigma import eActionMap, eStreamServer, eTimer
+
+import Screens.Standby
+import Tools.Notifications
+from Components.ActionMap import ActionMap
+from Components.config import ConfigClock, ConfigSelection, ConfigSubsection, ConfigYesNo, config
+from Components.Console import Console
+from Components.ScrollLabel import ScrollLabel
+from Components.Sources.StaticText import StaticText
+from Components.SystemInfo import BoxInfo
+from Components.Task import job_manager
+from Plugins.Plugin import PluginDescriptor
+from Screens.ChoiceBox import ChoiceBox
+from Screens.MessageBox import MessageBox
+from Screens.Screen import Screen
+from Screens.Setup import Setup
+from Screens.Standby import QUIT_REBOOT, QUIT_SHUTDOWN, Standby, TryQuitMainloop
+
+from . import N_, PluginLanguageDomain, _, ngettext
+from .schedule import DAY_PRESETS, current_slot, next_slot
+
+VERSION = "0.1.0"
+RUNNER = join(dirname(__file__), "runner.py")
+STATE_FILE = "/etc/enigma2/atvautoupdate.state"
+REBOOT_FLAG = "/etc/enigma2/atvautoupdate.reboot"
+LOG_FILE = "/etc/enigma2/atvautoupdate.log"
+INSTALLING_FLAG = "/etc/enigma2/atvautoupdate.installing"  # Written by runner.py while opkg upgrades.
+
+TICK_MS = 60 * 1000  # Check the schedule once a minute.
+RETRY_SECONDS = 30 * 60  # Traffic light not green or feed unreachable: ask again later.
+RECORDING_MARGIN = 45 * 60  # No update when a recording or zap timer starts within this time ...
+KEEP_DURATIONS = 5  # ... or within twice the longest of the last real updates (slow lines).
+ENFORCE_SECONDS = 180  # After our own reboot or wakeup, keep the box in standby this long.
+WAKE_IDLE_SECONDS = 20 * 60  # Woken from deep standby but nothing due soon: switch off again.
+STALE_SECONDS = 28 * 86400  # No successful run for this long: tell whoever switches the box on.
+SUCCESS = ("uptodate", "updated", "available")
+
+config.plugins.atvautoupdate = ConfigSubsection()
+cfg = config.plugins.atvautoupdate
+cfg.enabled = ConfigYesNo(default=False)
+cfg.days = ConfigSelection(default="daily", choices=[
+	("daily", _("Every day")),
+	("weekdays", _("Monday to Friday")),
+	("weekend", _("Saturday and Sunday")),
+	("custom", _("Choose days")),
+])
+DAY_KEYS = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
+for dayKey in DAY_KEYS:  # One tick box per weekday, used with "Choose days". Pre-ticked: Wednesday.
+	setattr(cfg, dayKey, ConfigYesNo(default=dayKey == "wed"))
+cfg.time = ConfigClock(default=int(datetime(2000, 1, 1, 3, 0).timestamp()))
+cfg.window = ConfigSelection(default="3", choices=[(str(hours), ngettext("%d hour", "%d hours", hours) % hours) for hours in (1, 2, 3, 4, 6)])
+cfg.reboot = ConfigYesNo(default=True)
+cfg.wakeup = ConfigYesNo(default=False)
+cfg.notice = ConfigYesNo(default=True)
+cfg.dryrun = ConfigYesNo(default=False)
+
+updater = None
+
+REASONS = {
+	"in_use": N_("The receiver is in use."),
+	"shutdown": N_("The receiver is shutting down."),
+	"recording": N_("A recording is running."),
+	"recording_soon": N_("A recording starts soon."),
+	"zap_soon": N_("A timer switches channels soon."),
+	"streaming": N_("Someone is streaming from the receiver."),
+	"jobs": N_("Background jobs are running."),
+}
+LIGHTS = {"green": N_("green"), "yellow": N_("yellow"), "red": N_("red")}
+
+
+def log(text):
+	print(f"[ATVAutoUpdate] {text}")
+	try:
+		with open(LOG_FILE, "a") as fd:
+			fd.write(f"{strftime('%Y-%m-%d %H:%M:%S')} {text}\n")
+	except OSError:
+		pass
+
+
+def loadState():
+	try:
+		with open(STATE_FILE) as fd:
+			return load(fd)
+	except (OSError, ValueError):
+		return {}
+
+
+def updateState(**values):
+	state = loadState()
+	state.update(values)
+	try:
+		with open(STATE_FILE, "w") as fd:
+			dump(state, fd)
+	except OSError as err:
+		log(f"Cannot write {STATE_FILE}: {err}")
+
+
+def removeFile(path):
+	try:
+		remove(path)
+	except OSError:
+		pass
+
+
+def parseResult(data):
+	for line in reversed((data or "").splitlines()):
+		if line.startswith("RESULT "):
+			try:
+				return loads(line[7:])
+			except ValueError:
+				break
+	return {"status": "error", "code": "no_answer", "message": "The update helper gave no answer", "packages": []}
+
+
+def describe(result):
+	"""Translated text for a result from runner.py or the plugin itself."""
+	code = result.get("code") or result.get("status")  # Results saved by early test builds have no code.
+	args = result.get("args") or [0]
+	if code in REASONS:
+		text = _(REASONS[code])
+	elif code == "light":
+		text = _("The feed traffic light is %s.") % _(LIGHTS[args[0]]) if args[0] in LIGHTS else _("The feed traffic light could not be read.")
+	elif code == "list_failed":
+		text = _("The package list could not be read.")
+	elif code == "uptodate":
+		text = _("No updates available.")
+	elif code == "available":
+		text = ngettext("%d update available.", "%d updates available.", args[0]) % args[0]
+	elif code == "updated":
+		text = ngettext("%d package updated.", "%d packages updated.", args[0]) % args[0]
+	elif code == "low_flash":
+		text = _("Not enough free flash memory (%d MB).") % args[0]
+	elif code == "upgrade_failed":
+		text = _("Installing the updates failed (opkg exit code %d).") % args[0]
+	elif code == "unexpected":
+		text = _("Unexpected error: %s") % args[0]
+	elif code == "no_answer":
+		text = _("The update helper gave no answer.")
+	elif code == "too_many":
+		text = _("%(count)d updates are waiting, more than openATV's limit of %(limit)d. openATV recommends an online flash in this case.") % {"count": args[0], "limit": args[1] if len(args) > 1 else 0}
+	elif code == "interrupted":
+		text = _("The last update was interrupted, for example by a power cut.")
+	elif code == "stale":
+		text = _("There has been no successful update for %d days.") % args[0]
+	elif code == "skipped":
+		text = f"{_('No update in the time window.')} {describe(result.get('reason') or {})}".strip()
+	else:
+		text = result.get("message", "")
+	return text
+
+
+def formatTime(timestamp):
+	return strftime("%a %d.%m. %H:%M", localtime(timestamp))
+
+
+def selectedDays():
+	if cfg.days.value == "custom":
+		return tuple(number for number, key in enumerate(DAY_KEYS) if getattr(cfg, key).value)
+	return DAY_PRESETS[cfg.days.value]
+
+
+def safetyMargin():
+	durations = loadState().get("durations", [])
+	return max(RECORDING_MARGIN, 2 * max(durations, default=0))
+
+
+def boxName():
+	return BoxInfo.getItem("BoxName") or BoxInfo.getItem("model") or "unknown"
+
+
+HOLD_OPTIONS = {
+	"settings": "overwriteSettingsFiles",
+	"drivers": "overwriteDriversFiles",
+	"emus": "overwriteEmusFiles",
+	"picons": "overwritePiconsFiles",
+	"bootlogo": "overwriteBootlogoFiles",
+	"spinner": "overwriteSpinnerFiles",
+}
+
+
+def runnerOptions():
+	"""openATV's own update rules, read from its software manager settings."""
+	manager = getattr(config.plugins, "softwaremanager", None)
+	hold = [category for category, option in HOLD_OPTIONS.items() if not getattr(getattr(manager, option, None), "value", False)]
+	conffiles = "Y" if getattr(getattr(manager, "overwriteConfigFiles", None), "value", "N") == "Y" else "N"
+	limit = int(BoxInfo.getItem("UpdateLimit", 200) or 200)
+	distro = BoxInfo.getItem("distro") or "openatv"
+	return f"--hold {quote(','.join(hold))} --distro {quote(distro)} --limit {limit} --conffiles {conffiles}"
+
+
+class AutoUpdater:
+	def __init__(self, session):
+		self.session = session
+		self.console = Console()
+		self.busy = False
+		self.runStarted = 0
+		self.openSlot = None
+		self.nextTry = 0
+		self.lastBlock = {}
+		self.rebootPending = False
+		self.wokeForUpdate = False
+		self.enforcing = False
+		self.keyPressed = False
+		self.enforceUntil = 0
+		self.enforceTimer = eTimer()
+		self.enforceTimer.callback.append(self.enforceStandby)
+		self.timer = eTimer()
+		self.timer.callback.append(self.tick)
+		self.bootCheck()
+		self.timer.start(TICK_MS, False)
+
+	# --- Boot: return to standby after our own reboot or wakeup ---
+
+	def bootCheck(self):
+		if exists(INSTALLING_FLAG):
+			removeFile(INSTALLING_FLAG)
+			log("The last update was interrupted.")
+			if cfg.notice.value:
+				updateState(notice={"code": "interrupted", "message": "The last update was interrupted"})
+		if exists(REBOOT_FLAG):
+			removeFile(REBOOT_FLAG)
+			log("Started after the update reboot, back to standby.")
+			self.startEnforcing()
+		elif cfg.enabled.value and cfg.wakeup.value and self.wokeByUs():
+			log("Woken from deep standby for the update.")
+			self.wokeForUpdate = True
+			self.startEnforcing()
+
+	def wokeByUs(self):
+		nav = self.session.nav
+		planned = loadState().get("plannedWakeup", 0)
+		try:
+			return planned > 0 and nav.wakeuptyp == 3 and abs(nav.timertime - planned) < 600 and -1800 < time() - planned < 600
+		except AttributeError:
+			return False
+
+	def startEnforcing(self):
+		self.enforcing = True
+		self.keyPressed = False
+		self.session.nav.skipWakeup = True  # Stops Navigation from leaving standby after its time sync.
+		eActionMap.getInstance().bindAction("", -maxsize - 1, self.keyListener)
+		self.enforceUntil = time() + ENFORCE_SECONDS
+		self.enforceTimer.start(5000, False)
+
+	def keyListener(self, key, flag):
+		if flag == 0:  # Any key on the remote or the front panel.
+			self.keyPressed = True
+		return 0
+
+	def enforceStandby(self):
+		if self.keyPressed or time() > self.enforceUntil:
+			self.enforcing = False
+			self.enforceTimer.stop()
+			eActionMap.getInstance().unbindAction("", self.keyListener)
+			if self.keyPressed and self.wokeForUpdate:
+				log("Someone switched the receiver on, it stays on.")
+				self.wokeForUpdate = False
+			return
+		dialog = self.session.current_dialog
+		if not Screens.Standby.inStandby and not Screens.Standby.inTryQuitMainloop and self.session.in_exec and dialog and dialog.ALLOW_SUSPEND:
+			self.session.open(Standby)
+
+	# --- Schedule ---
+
+	def tick(self):
+		if self.busy:
+			return
+		self.showNotice()
+		if self.rebootPending:
+			self.tryReboot()
+			return
+		now = time()
+		self.checkStale(now)
+		if not cfg.enabled.value:
+			return
+		hour, minute = cfg.time.value
+		slot = current_slot(now, selectedDays(), hour, minute, int(cfg.window.value) * 3600)
+		if self.openSlot and slot != self.openSlot:
+			self.giveUp(self.openSlot)
+		if slot is None or slot <= loadState().get("lastSlot", 0):
+			if self.wokeForUpdate and not self.enforcing:
+				upcoming = next_slot(now, selectedDays(), hour, minute)
+				if upcoming is None or upcoming - now > WAKE_IDLE_SECONDS:
+					self.backToDeepStandby()
+			return
+		self.openSlot = slot
+		if now < self.nextTry:
+			return
+		reason = self.blockReason()
+		if reason:
+			self.setBlock(reason, "Update due, waiting")
+			return
+		self.startRun(slot)
+
+	def setBlock(self, reason, prefix):
+		if reason != self.lastBlock.get("code"):
+			log(f"{prefix}: {REASONS[reason]}")
+		self.lastBlock = {"code": reason, "message": REASONS[reason]}
+
+	def checkStale(self, now):
+		state = loadState()
+		if not cfg.enabled.value:
+			if state.get("enabledSince"):
+				updateState(enabledSince=0)
+			return
+		if not state.get("enabledSince"):
+			updateState(enabledSince=int(now))
+			return
+		since = max(state.get("lastSuccess", 0), state["enabledSince"])
+		if now - max(since, state.get("staleNotice", 0)) > STALE_SECONDS:
+			days = int((now - since) // 86400)
+			log(f"No successful update for {days} days.")
+			updateState(staleNotice=int(now))
+			if cfg.notice.value:
+				updateState(notice={"code": "stale", "args": [days], "message": f"No successful update for {days} days"})
+
+	def blockReason(self):
+		if not Screens.Standby.inStandby:
+			return "in_use"
+		if Screens.Standby.inTryQuitMainloop:
+			return "shutdown"
+		nav = self.session.nav
+		if nav.getRecordings():
+			return "recording"
+		nextRecording = nav.RecordTimer.getNextRecordingTime()
+		if isinstance(nextRecording, tuple):
+			nextRecording = nextRecording[0]
+		margin = safetyMargin()
+		if 0 < nextRecording - time() < margin:
+			return "recording_soon"
+		nextZap = getattr(nav.RecordTimer, "getNextZapTime", lambda: -1)()
+		if 0 < nextZap - time() < margin:
+			return "zap_soon"
+		clients = [client for client in eStreamServer.getInstance().getConnectedClients() if not (len(client) == 3 and client[0] == "::ffff:127.0.0.1")]
+		if clients:
+			return "streaming"
+		if job_manager.getPendingJobs():
+			return "jobs"
+		return ""
+
+	def giveUp(self, slot):
+		message = f"No update in the time window ({self.lastBlock.get('message', 'unknown reason')})."
+		log(message)
+		self.finishSlot(slot, {"status": "skipped", "code": "skipped", "reason": self.lastBlock, "message": message, "packages": []})
+
+	def finishSlot(self, slot, result):
+		self.openSlot = None
+		self.nextTry = 0
+		self.lastBlock = {}
+		updateState(lastSlot=slot, lastRun=int(time()), lastResult=result)
+		if result["status"] == "error" and cfg.notice.value:
+			updateState(notice=result)  # Shown the next time someone switches the receiver on.
+
+	def showNotice(self):
+		if Screens.Standby.inStandby or Screens.Standby.inTryQuitMainloop or not self.session.in_exec:
+			return
+		notice = loadState().get("notice")
+		if notice:
+			updateState(notice=None)
+			details = describe(notice) if isinstance(notice, dict) else str(notice)
+			text = _("The automatic update did not work:\n%s\n\nThe receiver keeps working as before.") % details
+			Tools.Notifications.AddPopup(text, MessageBox.TYPE_WARNING, -1, "ATVAutoUpdate")
+
+	# --- Running the helper ---
+
+	def startRun(self, slot, dryRun=None, callback=None):
+		self.busy = True
+		self.runStarted = time()
+		dryRun = cfg.dryrun.value if dryRun is None else dryRun
+		command = f"python3 {quote(RUNNER)} run --box {quote(boxName())} {runnerOptions()}"
+		if dryRun:
+			command += " --dry-run"
+		self.console.ePopen(command, self.runFinished, (slot, dryRun, callback))
+
+	def runFinished(self, data, retval, extraArgs):
+		slot, dryRun, callback = extraArgs
+		self.busy = False
+		result = parseResult(data)
+		status = result["status"]
+		if status in SUCCESS:
+			updateState(lastSuccess=int(time()))
+		if status == "updated":
+			duration = int(time() - self.runStarted)
+			log(f"The update took {duration // 60} min {duration % 60} s.")
+			updateState(durations=(loadState().get("durations", []) + [duration])[-KEEP_DURATIONS:])
+		if slot is not None:
+			if status in ("blocked", "retry"):
+				log(f"{result['message']}, trying again in {RETRY_SECONDS // 60} minutes.")
+				self.lastBlock = result
+				self.nextTry = time() + RETRY_SECONDS
+				return
+			self.finishSlot(slot, result)
+			if status == "updated" and not dryRun and cfg.reboot.value:
+				self.rebootPending = True
+				self.tryReboot()
+		if callback:
+			callback(result)
+
+	# --- Restart and switching off ---
+
+	def tryReboot(self):
+		reason = self.blockReason()
+		if reason:
+			self.setBlock(reason, "Restart pending, waiting")
+			return
+		self.rebootPending = False
+		self.lastBlock = {}
+		if self.wokeForUpdate:
+			self.backToDeepStandby()  # A cold start from deep standby loads the new software anyway.
+		else:
+			log("Restarting the receiver after the update.")
+			with open(REBOOT_FLAG, "w") as fd:
+				fd.write(str(int(time())))
+			self.session.open(TryQuitMainloop, retvalue=QUIT_REBOOT)
+
+	def backToDeepStandby(self):
+		if not self.wokeForUpdate or self.enforcing:
+			return
+		if not Screens.Standby.inStandby or Screens.Standby.inTryQuitMainloop:
+			return
+		self.wokeForUpdate = False
+		log("Done, switching back to deep standby.")
+		self.session.open(TryQuitMainloop, retvalue=QUIT_SHUTDOWN)
+
+
+def lastRunText():
+	result = loadState().get("lastResult")
+	if not result:
+		return _("Last run: never")
+	return _("Last run (%(time)s): %(result)s") % {"time": formatTime(loadState().get("lastRun", 0)), "result": describe(result)}
+
+
+def nextRunText():
+	if not cfg.enabled.value:
+		return _("Automatic updates are switched off.")
+	hour, minute = cfg.time.value
+	upcoming = next_slot(time(), selectedDays(), hour, minute)
+	return _("Next run: %s") % formatTime(upcoming) if upcoming else _("No day is selected.")
+
+
+def statusText():
+	return f"{lastRunText()}\n{nextRunText()}"
+
+
+class AutoUpdateSetup(Setup):
+	"""openATV's own setup screen, so it looks like the rest of the active skin."""
+
+	def __init__(self, session):
+		Setup.__init__(self, session, "ATVAutoUpdate", plugin="Extensions/ATVAutoUpdate", PluginLanguageDomain=PluginLanguageDomain)
+		self["key_yellow"] = StaticText(_("Check now"))
+		self["key_blue"] = StaticText(_("More"))
+		self["extraActions"] = ActionMap(["ColorActions"], {
+			"yellow": self.checkNow,
+			"blue": self.more,
+		}, -2)
+		self.onLayoutFinish.append(self.selectionChanged)
+
+	def selectionChanged(self):
+		Setup.selectionChanged(self)
+		self.setFootnote(nextRunText())  # Always visible under the list, follows unsaved changes.
+		current = self["config"].getCurrent()
+		if current and len(current) > 1 and current[1] is cfg.enabled:
+			# The first item also shows the last run; on the others the help text needs the room.
+			self["description"].setText(f"{self['description'].getText()}\n\n{lastRunText()}".strip())
+
+	def showBusy(self, text):
+		self.setFootnote(text)
+
+	def refreshStatus(self):
+		self.selectionChanged()
+
+	def checkNow(self):
+		if updater.busy:
+			self.session.open(MessageBox, _("An update run is already in progress."), MessageBox.TYPE_INFO, timeout=5)
+			return
+		self.showBusy(_("Checking the feed, please wait..."))
+		updater.startRun(None, dryRun=True, callback=self.checkDone)
+
+	def checkDone(self, result):
+		self.refreshStatus()
+		text = describe(result)
+		if result["packages"]:
+			text += "\n\n" + "\n".join(result["packages"][:20])
+		self.session.open(MessageBox, text, MessageBox.TYPE_INFO)
+
+	def more(self):
+		choices = [
+			(_("Show log"), "log"),
+			(_("Update now"), "update"),
+		]
+		self.session.openWithCallback(self.moreChosen, ChoiceBox, title=_("ATV AutoUpdate"), list=choices)
+
+	def moreChosen(self, choice):
+		action = choice and choice[1]
+		if action == "log":
+			self.session.open(AutoUpdateLog)
+		elif action == "update":
+			if updater.busy:
+				self.session.open(MessageBox, _("An update run is already in progress."), MessageBox.TYPE_INFO, timeout=5)
+				return
+			self.session.openWithCallback(self.updateConfirmed, MessageBox, _("Check the traffic light and install all updates now?"), MessageBox.TYPE_YESNO)
+
+	def updateConfirmed(self, answer):
+		if answer:
+			self.showBusy(_("Updating, please wait..."))
+			updater.startRun(None, dryRun=False, callback=self.updateDone)
+
+	def updateDone(self, result):
+		self.refreshStatus()
+		if result["status"] == "updated":
+			self.session.openWithCallback(self.rebootConfirmed, MessageBox, describe(result) + "\n\n" + _("Restart the receiver now?"), MessageBox.TYPE_YESNO)
+		else:
+			self.session.open(MessageBox, describe(result), MessageBox.TYPE_INFO)
+
+	def rebootConfirmed(self, answer):
+		if answer:
+			self.session.open(TryQuitMainloop, retvalue=QUIT_REBOOT)
+
+
+RUN_TITLES = {
+	"Update run": N_("Update run"),
+	"Update run (test mode)": N_("Test run"),
+}
+
+
+def logText(path=LOG_FILE, keep=400):
+	"""The log grouped into runs, newest run first, each with a date header."""
+	try:
+		with open(path) as fd:
+			lines = fd.read().splitlines()[-keep:]
+	except OSError:
+		lines = []
+	blocks = []
+	for line in lines:
+		try:
+			stamp = datetime.strptime(line[:19], "%Y-%m-%d %H:%M:%S")
+		except ValueError:
+			continue
+		text = line[20:]
+		marker = text.startswith("---")
+		if marker or not blocks or (stamp - blocks[-1]["last"]).total_seconds() > 900:
+			blocks.append({"start": stamp, "last": stamp, "title": "", "lines": []})
+		block = blocks[-1]
+		block["last"] = stamp
+		if marker:
+			title = text.strip("- ")
+			block["title"] = _(RUN_TITLES[title]) if title in RUN_TITLES else title
+		else:
+			block["lines"].append(f"   {stamp:%H:%M:%S}  {text}")
+	out = []
+	for block in reversed(blocks):
+		out.append(f"{block['start']:%a %d.%m.%Y  %H:%M}  {block['title']}".rstrip())
+		out.extend(block["lines"])
+		out.append("")
+	return "\n".join(out).rstrip() or _("The log is empty.")
+
+
+class AutoUpdateLog(Screen):
+	"""Uses the skin's console layout: framed, left aligned, fixed-width font."""
+
+	def __init__(self, session):
+		Screen.__init__(self, session)
+		self.skinName = ["ATVAutoUpdateLog", "Console"]
+		self.setTitle(_("ATV AutoUpdate log"))
+		self["text"] = ScrollLabel(logText())
+		self["key_red"] = StaticText(_("Close"))
+		self["key_green"] = StaticText()
+		self["key_yellow"] = StaticText()
+		self["key_blue"] = StaticText()
+		self["actions"] = ActionMap(["OkCancelActions", "ColorActions", "DirectionActions"], {
+			"ok": self.close,
+			"cancel": self.close,
+			"red": self.close,
+			"up": self["text"].pageUp,
+			"down": self["text"].pageDown,
+			"left": self["text"].pageUp,
+			"right": self["text"].pageDown,
+		}, -1)
+
+
+def sessionStart(reason, session=None, **kwargs):
+	global updater
+	if reason == 0 and session and updater is None:
+		updater = AutoUpdater(session)
+
+
+def wakeupTime():
+	if not (cfg.enabled.value and cfg.wakeup.value):
+		return -1
+	hour, minute = cfg.time.value
+	slot = next_slot(time() + 300, selectedDays(), hour, minute)
+	if slot is None:
+		return -1
+	updateState(plannedWakeup=int(slot))
+	return int(slot)
+
+
+def openSetup(session, **kwargs):
+	session.open(AutoUpdateSetup)
+
+
+def Plugins(**kwargs):
+	return [
+		PluginDescriptor(where=PluginDescriptor.WHERE_SESSIONSTART, fnc=sessionStart, wakeupfnc=wakeupTime),
+		PluginDescriptor(name="ATV AutoUpdate", description=_("Automatic online updates on a schedule"), where=PluginDescriptor.WHERE_PLUGINMENU, icon="plugin.png", fnc=openSetup),
+	]

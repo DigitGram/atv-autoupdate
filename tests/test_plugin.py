@@ -1,0 +1,503 @@
+"""Tests the plugin's decisions against small stand-ins for the Enigma2 modules.
+
+These stand-ins only cover what plugin.py touches. They prove the logic, not the
+integration: that still needs a real receiver.
+"""
+import json
+import sys
+import tempfile
+import types
+import unittest
+from datetime import datetime
+from pathlib import Path
+from time import localtime
+from unittest import mock
+
+
+def module(name, **attrs):
+	mod = types.ModuleType(name)
+	mod.__dict__.update(attrs)
+	sys.modules[name] = mod
+	parent, _, child = name.rpartition(".")
+	if parent:
+		setattr(sys.modules[parent], child, mod)
+	return mod
+
+
+class Timer:
+	def __init__(self):
+		self.callback = []
+		self.running = False
+
+	def start(self, ms, single=True):
+		self.running = True
+
+	def stop(self):
+		self.running = False
+
+	def fire(self):
+		for function in list(self.callback):
+			function()
+
+
+class ActionMapInstance:
+	def __init__(self):
+		self.bound = []
+
+	def bindAction(self, context, prio, function):
+		self.bound.append(function)
+
+	def unbindAction(self, context, function):
+		self.bound.remove(function)
+
+
+class StreamServer:
+	clients = []
+
+	def getConnectedClients(self):
+		return self.clients
+
+
+ACTION_MAP = ActionMapInstance()
+POPUPS = []
+STREAM_SERVER = StreamServer()
+
+
+class Value:
+	def __init__(self, default=None, choices=None, **kwargs):
+		self.value = default
+
+
+class Clock(Value):
+	def __init__(self, default):
+		t = localtime(default)
+		self.value = [t.tm_hour, t.tm_min]
+
+
+class Section:
+	pass
+
+
+class StandbyScreen:
+	def __init__(self, *args, **kwargs):
+		pass
+
+
+class TryQuit:
+	pass
+
+
+class Jobs:
+	pending = []
+
+	def getPendingJobs(self):
+		return self.pending
+
+
+def install_stubs():
+	module("enigma", eTimer=Timer, eActionMap=types.SimpleNamespace(getInstance=lambda: ACTION_MAP), eStreamServer=types.SimpleNamespace(getInstance=lambda: STREAM_SERVER))
+	config = Section()
+	config.plugins = Section()
+	module("Screens")
+	module("Screens.Standby", inStandby=None, inTryQuitMainloop=False, QUIT_SHUTDOWN=1, QUIT_REBOOT=2, Standby=StandbyScreen, TryQuitMainloop=TryQuit)
+	module("Screens.ChoiceBox", ChoiceBox=object)
+	module("Screens.MessageBox", MessageBox=types.SimpleNamespace(TYPE_WARNING=2))
+	module("Screens.Screen", Screen=type("Screen", (), {}))
+	module("Screens.Setup", Setup=type("Setup", (), {}))
+	module("Components")
+	module("Components.ActionMap", ActionMap=object)
+	module("Components.config", ConfigClock=Clock, ConfigSelection=Value, ConfigSubsection=Section, ConfigYesNo=Value, config=config, getConfigListEntry=lambda *a: a)
+	module("Components.ConfigList", ConfigListScreen=type("ConfigListScreen", (), {}))
+	module("Components.Console", Console=FakeConsole)
+	module("Components.Label", Label=object)
+	module("Components.ScrollLabel", ScrollLabel=object)
+	module("Components.Sources")
+	module("Components.Sources.StaticText", StaticText=object)
+	module("Components.SystemInfo", BoxInfo=types.SimpleNamespace(getItem=lambda key, default=None: {"BoxName": "vuuno4kse", "UpdateLimit": 200, "distro": "openatv"}.get(key, default)))
+	module("Components.Task", job_manager=Jobs())
+	module("Plugins")
+	module("Plugins.Plugin", PluginDescriptor=types.SimpleNamespace(WHERE_SESSIONSTART=8, WHERE_PLUGINMENU=3))
+	module("Tools")
+	module("Tools.Notifications", AddPopup=lambda *args: POPUPS.append(args))
+	module("Tools.Directories", SCOPE_PLUGINS=0, resolveFilename=lambda scope, path: "/nonexistent/" + path)
+
+
+class FakeConsole:
+	def __init__(self):
+		self.calls = []
+
+	def ePopen(self, command, callback=None, extra_args=None):
+		self.calls.append((command, callback, extra_args))
+
+	def answer(self, status, message="msg", packages=()):
+		command, callback, extra = self.calls.pop(0)
+		callback("noise\nRESULT " + json.dumps({"status": status, "message": message, "packages": list(packages)}) + "\n", 0, extra)
+		return command
+
+
+install_stubs()
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
+import ATVAutoUpdate.plugin as plugin  # noqa: E402
+
+Standby = sys.modules["Screens.Standby"]
+WED_0310 = datetime(2026, 12, 16, 3, 10).timestamp()  # Wednesday, default slot is Wednesday 03:00.
+SLOT = datetime(2026, 12, 16, 3, 0).timestamp()
+
+
+class Session:
+	def __init__(self, wakeuptyp=0, timertime=-1):
+		self.opened = []
+		self.in_exec = True
+		self.current_dialog = types.SimpleNamespace(ALLOW_SUSPEND=True)
+		self.nav = types.SimpleNamespace(
+			wakeuptyp=wakeuptyp, timertime=timertime, skipWakeup=False,
+			getRecordings=lambda: self.recordings,
+			RecordTimer=types.SimpleNamespace(getNextRecordingTime=lambda: self.nextRecording, getNextZapTime=lambda: self.nextZap))
+		self.recordings = []
+		self.nextRecording = -1
+		self.nextZap = -1
+
+	def open(self, screen, *args, **kwargs):
+		self.opened.append((screen, kwargs.get("retvalue")))
+
+
+class PluginTest(unittest.TestCase):
+	def setUp(self):
+		folder = Path(tempfile.mkdtemp())
+		for name in ("STATE_FILE", "REBOOT_FLAG", "LOG_FILE", "INSTALLING_FLAG"):
+			mock.patch.object(plugin, name, str(folder / name.lower())).start()
+		self.addCleanup(mock.patch.stopall)
+		self.now = WED_0310
+		mock.patch.object(plugin, "time", lambda: self.now).start()
+		plugin.cfg.enabled.value = True
+		plugin.cfg.days.value = "custom"
+		for key in plugin.DAY_KEYS:
+			getattr(plugin.cfg, key).value = key == "wed"
+		plugin.cfg.time.value = [3, 0]
+		plugin.cfg.window.value = "3"
+		plugin.cfg.reboot.value = True
+		plugin.cfg.wakeup.value = False
+		plugin.cfg.notice.value = True
+		POPUPS.clear()
+		plugin.cfg.dryrun.value = False
+		Standby.inStandby = object()
+		Standby.inTryQuitMainloop = False
+		ACTION_MAP.bound.clear()
+		STREAM_SERVER.clients = []
+
+	def make(self, session=None):
+		self.session = session or Session()
+		updater = plugin.AutoUpdater(self.session)
+		updater.console = FakeConsole()
+		return updater
+
+	def test_update_then_reboot_into_standby(self):
+		updater = self.make()
+		updater.tick()
+		command = updater.console.answer("updated", "2 package(s) updated", ["a 1 -> 2"])
+		self.assertIn("--box vuuno4kse", command)
+		self.assertNotIn("--dry-run", command)
+		self.assertEqual(self.session.opened, [(TryQuit, 2)])
+		self.assertTrue(Path(plugin.REBOOT_FLAG).exists())
+		self.assertEqual(plugin.loadState()["lastSlot"], SLOT)
+		# After the reboot: flag is gone and the box is sent back to standby.
+		Standby.inStandby = None
+		after = self.make()
+		self.assertFalse(Path(plugin.REBOOT_FLAG).exists())
+		self.assertTrue(self.session.nav.skipWakeup)
+		after.enforceTimer.fire()
+		self.assertEqual(self.session.opened, [(StandbyScreen, None)])
+		# Same slot is not run again.
+		Standby.inStandby = object()
+		after.tick()
+		self.assertEqual(after.console.calls, [])
+
+	def test_waits_while_in_use(self):
+		Standby.inStandby = None
+		updater = self.make()
+		updater.tick()
+		self.assertEqual(updater.console.calls, [])
+		self.assertEqual(updater.lastBlock["code"], "in_use")
+		Standby.inStandby = object()
+		updater.tick()
+		self.assertEqual(len(updater.console.calls), 1)
+
+	def test_waits_for_recordings_streams_and_jobs(self):
+		updater = self.make()
+		self.session.recordings = ["rec"]
+		self.assertEqual(updater.blockReason(), "recording")
+		self.session.recordings = []
+		self.session.nextRecording = self.now + 20 * 60
+		self.assertEqual(updater.blockReason(), "recording_soon")
+		self.session.nextRecording = self.now + 2 * 3600
+		STREAM_SERVER.clients = [("::ffff:192.168.1.20", 1, "ref")]
+		self.assertEqual(updater.blockReason(), "streaming")
+		STREAM_SERVER.clients = [("::ffff:127.0.0.1", 1, "ref")]
+		self.assertEqual(updater.blockReason(), "")
+
+	def test_red_light_retries_then_gives_up(self):
+		updater = self.make()
+		updater.tick()
+		updater.console.answer("blocked", "Feed traffic light is red")
+		self.assertNotIn("lastSlot", plugin.loadState())
+		self.now += 10 * 60
+		updater.tick()
+		self.assertEqual(updater.console.calls, [])  # Not before 30 minutes.
+		self.now += 25 * 60
+		updater.tick()
+		updater.console.answer("blocked", "Feed traffic light is red")
+		self.now = SLOT + 3 * 3600 + 60  # Window closed.
+		updater.tick()
+		state = plugin.loadState()
+		self.assertEqual(state["lastSlot"], SLOT)
+		self.assertEqual(state["lastResult"]["status"], "skipped")
+		self.assertIn("red", state["lastResult"]["message"])
+		self.assertEqual(updater.console.calls, [])
+		self.assertFalse(plugin.loadState().get("notice"))  # A red light is no problem for the parents.
+
+	def test_no_reboot_when_switched_off_or_nothing_new(self):
+		plugin.cfg.reboot.value = False
+		updater = self.make()
+		updater.tick()
+		updater.console.answer("updated")
+		self.assertEqual(self.session.opened, [])
+		plugin.cfg.reboot.value = True
+		self.now += 7 * 86400
+		updater.tick()
+		updater.console.answer("uptodate")
+		self.assertEqual(self.session.opened, [])
+
+	def test_reboot_waits_until_standby(self):
+		updater = self.make()
+		updater.tick()
+		Standby.inStandby = None  # Someone switched on while opkg was running.
+		updater.console.answer("updated")
+		self.assertEqual(self.session.opened, [])
+		Standby.inStandby = object()
+		updater.tick()
+		self.assertEqual(self.session.opened, [(TryQuit, 2)])
+
+	def test_error_notifies_and_does_not_reboot(self):
+		updater = self.make()
+		updater.tick()
+		updater.console.answer("error", "opkg upgrade failed (exit 255)")
+		self.assertEqual(self.session.opened, [])
+		updater.tick()
+		self.assertEqual(POPUPS, [])  # Not while the box is in standby.
+		Standby.inStandby = None
+		updater.tick()
+		self.assertEqual(len(POPUPS), 1)
+		self.assertIn("opkg upgrade failed (exit 255)", POPUPS[0][0])
+		updater.tick()
+		self.assertEqual(len(POPUPS), 1)  # Only once.
+
+	def test_notice_can_be_switched_off(self):
+		plugin.cfg.notice.value = False
+		updater = self.make()
+		updater.tick()
+		updater.console.answer("error", "boom")
+		Standby.inStandby = None
+		updater.tick()
+		self.assertEqual(POPUPS, [])
+
+	def test_wakeup_from_deep_standby_and_back(self):
+		plugin.cfg.wakeup.value = True
+		self.now = SLOT - 600
+		planned = plugin.wakeupTime()
+		self.assertEqual(planned, int(SLOT))
+		self.now = SLOT - 240
+		Standby.inStandby = None
+		updater = self.make(Session(wakeuptyp=3, timertime=planned))
+		self.assertTrue(updater.wokeForUpdate)
+		updater.enforceTimer.fire()
+		self.assertEqual(self.session.opened, [(StandbyScreen, None)])
+		Standby.inStandby = object()
+		self.now = SLOT + 60
+		updater.enforceUntil = 0
+		updater.enforceTimer.fire()  # Enforcing ends.
+		updater.tick()
+		updater.console.answer("updated")
+		self.assertEqual(self.session.opened[-1], (TryQuit, 1))  # Deep standby, no reboot.
+		self.assertFalse(Path(plugin.REBOOT_FLAG).exists())
+
+	def test_wakeup_with_nothing_new_switches_off(self):
+		plugin.cfg.wakeup.value = True
+		self.now = SLOT - 600
+		planned = plugin.wakeupTime()
+		self.now = SLOT + 30
+		updater = self.make(Session(wakeuptyp=3, timertime=planned))
+		updater.enforcing = False
+		updater.tick()
+		updater.console.answer("uptodate")
+		updater.tick()
+		self.assertEqual(self.session.opened[-1], (TryQuit, 1))
+
+	def test_key_press_keeps_box_on(self):
+		plugin.cfg.wakeup.value = True
+		self.now = SLOT - 600
+		planned = plugin.wakeupTime()
+		self.now = SLOT - 240
+		updater = self.make(Session(wakeuptyp=3, timertime=planned))
+		updater.keyListener(116, 0)
+		updater.enforceTimer.fire()
+		self.assertFalse(updater.wokeForUpdate)
+		self.assertEqual(ACTION_MAP.bound, [])
+		self.now = SLOT + 3 * 3600 + 60
+		updater.tick()
+		self.assertNotIn((TryQuit, 1), self.session.opened)
+
+	def test_other_plugin_wakeup_is_not_ours(self):
+		plugin.cfg.wakeup.value = True
+		self.now = SLOT - 600
+		plugin.wakeupTime()
+		updater = self.make(Session(wakeuptyp=3, timertime=int(SLOT) + 7200))
+		self.assertFalse(updater.wokeForUpdate)
+
+	def test_wakeup_off_returns_minus_one(self):
+		self.assertEqual(plugin.wakeupTime(), -1)
+
+	def test_dry_run_flag(self):
+		plugin.cfg.dryrun.value = True
+		updater = self.make()
+		updater.tick()
+		self.assertIn("--dry-run", updater.console.calls[0][0])
+		updater.console.answer("available", "2 update(s) available", ["a", "b"])
+		self.assertEqual(self.session.opened, [])
+
+	def test_helper_without_result_is_error(self):
+		result = plugin.parseResult("Traceback ...")
+		self.assertEqual(result["status"], "error")
+		self.assertEqual(plugin.describe(result), "The update helper gave no answer.")
+
+	def test_describe(self):
+		d = plugin.describe
+		self.assertEqual(d({"code": "light", "args": ["red"]}), "The feed traffic light is red.")
+		self.assertEqual(d({"code": "light", "args": ["unknown"]}), "The feed traffic light could not be read.")
+		self.assertEqual(d({"code": "updated", "args": [1]}), "1 package updated.")
+		self.assertEqual(d({"code": "updated", "args": [3]}), "3 packages updated.")
+		self.assertEqual(d({"code": "upgrade_failed", "args": [255]}), "Installing the updates failed (opkg exit code 255).")
+		self.assertEqual(d({"code": "skipped", "reason": {"code": "in_use"}}), "No update in the time window. The receiver is in use.")
+		self.assertEqual(d({"message": "fallback"}), "fallback")
+
+	def test_skipped_result_keeps_reason(self):
+		Standby.inStandby = None
+		updater = self.make()
+		updater.tick()
+		self.now = SLOT + 3 * 3600 + 60
+		updater.tick()
+		result = plugin.loadState()["lastResult"]
+		self.assertEqual(plugin.describe(result), "No update in the time window. The receiver is in use.")
+
+
+	def test_zap_timer_blocks(self):
+		updater = self.make()
+		self.session.nextZap = self.now + 10 * 60
+		self.assertEqual(updater.blockReason(), "zap_soon")
+		self.session.nextZap = self.now + 3 * 3600
+		self.assertEqual(updater.blockReason(), "")
+
+	def test_openatv_rules_are_passed_to_the_helper(self):
+		updater = self.make()
+		updater.tick()
+		command = updater.console.calls[0][0]
+		self.assertIn("--hold settings,drivers,emus,picons,bootlogo,spinner", command)
+		self.assertIn("--distro openatv --limit 200 --conffiles N", command)
+
+	def test_openatv_overwrite_options_are_respected(self):
+		manager = types.SimpleNamespace(**{option: Value(True) for option in plugin.HOLD_OPTIONS.values()}, overwriteConfigFiles=Value("Y"))
+		with mock.patch.object(sys.modules["Components.config"].config.plugins, "softwaremanager", manager, create=True):
+			self.assertIn("--hold '' --distro openatv --limit 200 --conffiles Y", plugin.runnerOptions())
+
+	def test_interrupted_update_is_reported(self):
+		Path(plugin.INSTALLING_FLAG).write_text("1")
+		updater = self.make()
+		self.assertFalse(Path(plugin.INSTALLING_FLAG).exists())
+		Standby.inStandby = None
+		updater.tick()
+		self.assertEqual(len(POPUPS), 1)
+		self.assertIn("interrupted", POPUPS[0][0])
+
+	def test_stale_notice_after_four_weeks(self):
+		updater = self.make()
+		self.now = SLOT - 86400  # Tuesday, nothing due.
+		updater.tick()
+		self.assertTrue(plugin.loadState()["enabledSince"])
+		self.now += 27 * 86400
+		updater.tick()
+		self.assertFalse(plugin.loadState().get("notice"))
+		self.now += 2 * 86400
+		with mock.patch.object(updater, "blockReason", return_value="in_use"):
+			updater.tick()
+		notice = plugin.loadState()["notice"]
+		self.assertEqual(notice["code"], "stale")
+		self.assertEqual(plugin.describe(notice), "There has been no successful update for 29 days.")
+		plugin.updateState(notice=None)
+		self.now += 86400
+		with mock.patch.object(updater, "blockReason", return_value="in_use"):
+			updater.tick()
+		self.assertFalse(plugin.loadState().get("notice"))  # Not every day again.
+
+	def test_success_resets_stale_clock(self):
+		updater = self.make()
+		self.now = SLOT - 20 * 86400
+		updater.tick()  # enabledSince
+		self.now = WED_0310
+		updater.tick()
+		updater.console.answer("uptodate")
+		self.assertEqual(plugin.loadState()["lastSuccess"], int(WED_0310))
+		self.now += 27 * 86400
+		with mock.patch.object(updater, "blockReason", return_value="in_use"):
+			updater.tick()
+		self.assertFalse(plugin.loadState().get("notice"))
+
+
+	def test_chosen_days(self):
+		plugin.cfg.wed.value = False
+		plugin.cfg.tue.value = True
+		plugin.cfg.thu.value = True
+		self.assertEqual(plugin.selectedDays(), (1, 3))
+		updater = self.make()
+		updater.tick()  # Wednesday: not chosen.
+		self.assertEqual(updater.console.calls, [])
+		self.now = datetime(2026, 12, 17, 3, 5).timestamp()  # Thursday.
+		updater.tick()
+		self.assertEqual(len(updater.console.calls), 1)
+
+	def test_presets_and_no_day(self):
+		plugin.cfg.days.value = "weekend"
+		self.assertEqual(plugin.selectedDays(), (5, 6))
+		plugin.cfg.days.value = "custom"
+		plugin.cfg.wed.value = False
+		self.assertEqual(plugin.selectedDays(), ())
+		self.assertIn("No day is selected.", plugin.statusText())
+
+	def test_margin_learns_from_slow_updates(self):
+		self.assertEqual(plugin.safetyMargin(), 45 * 60)
+		updater = self.make()
+		updater.tick()
+		self.now += 40 * 60  # This update takes 40 minutes.
+		updater.console.answer("updated")
+		self.assertEqual(plugin.loadState()["durations"], [40 * 60])
+		self.assertEqual(plugin.safetyMargin(), 80 * 60)
+		self.session.nextRecording = self.now + 60 * 60
+		self.assertEqual(updater.blockReason(), "recording_soon")
+
+	def test_log_is_grouped_newest_first(self):
+		Path(plugin.LOG_FILE).write_text(
+			"2026-12-14 00:09:30 --- Update run (test mode) ---\n"
+			"2026-12-14 00:09:30 Traffic light for vuuno4kse: green\n"
+			"2026-12-14 00:09:34 No updates available.\n"
+			"2026-12-16 03:00:05 Update due, waiting: The receiver is in use.\n"
+			"2026-12-16 03:21:25 --- Update run ---\n"
+			"2026-12-16 03:21:29 No updates available.\n")
+		lines = plugin.logText(plugin.LOG_FILE).splitlines()
+		self.assertTrue(lines[0].startswith(datetime(2026, 12, 16).strftime("%a 16.12.2026  03:21")))
+		self.assertTrue(lines[0].endswith("Update run"))
+		self.assertEqual(lines[1], "   03:21:29  No updates available.")
+		self.assertEqual(lines[3], datetime(2026, 12, 16).strftime("%a 16.12.2026  03:00"))
+		self.assertTrue(lines[6].endswith("Test run"))
+		self.assertEqual(lines[7], "   00:09:30  Traffic light for vuuno4kse: green")
+
+
+if __name__ == "__main__":
+	unittest.main()
