@@ -1,0 +1,262 @@
+# German translation of ATV AutoUpdate.
+msgid ""
+msgstr ""
+"Project-Id-Version: ATVAutoUpdate\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-14 00:39+0100\n"
+"Language: de\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Every day"
+msgstr "Täglich"
+
+msgid "Monday to Friday"
+msgstr "Montag bis Freitag"
+
+msgid "Saturday and Sunday"
+msgstr "Samstag und Sonntag"
+
+msgid "Choose days"
+msgstr "Tage auswählen"
+
+#, python-format
+msgid "%d hour"
+msgid_plural "%d hours"
+msgstr[0] "%d Stunde"
+msgstr[1] "%d Stunden"
+
+msgid "The receiver is in use."
+msgstr "Der Receiver wird gerade benutzt."
+
+msgid "The receiver is shutting down."
+msgstr "Der Receiver fährt gerade herunter."
+
+msgid "A recording is running."
+msgstr "Eine Aufnahme läuft."
+
+msgid "A recording starts soon."
+msgstr "Gleich beginnt eine Aufnahme."
+
+msgid "A timer switches channels soon."
+msgstr "Gleich schaltet ein Timer um."
+
+msgid "Someone is streaming from the receiver."
+msgstr "Jemand streamt vom Receiver."
+
+msgid "Background jobs are running."
+msgstr "Im Hintergrund laufen noch Aufgaben."
+
+msgid "green"
+msgstr "grün"
+
+msgid "yellow"
+msgstr "gelb"
+
+msgid "red"
+msgstr "rot"
+
+#, python-format
+msgid "The feed traffic light is %s."
+msgstr "Die Feed-Ampel steht auf %s."
+
+msgid "The feed traffic light could not be read."
+msgstr "Die Feed-Ampel konnte nicht abgefragt werden."
+
+msgid "The package list could not be read."
+msgstr "Die Paketliste konnte nicht gelesen werden."
+
+msgid "No updates available."
+msgstr "Keine Updates verfügbar."
+
+#, python-format
+msgid "%d update available."
+msgid_plural "%d updates available."
+msgstr[0] "%d Update verfügbar."
+msgstr[1] "%d Updates verfügbar."
+
+#, python-format
+msgid "%d package updated."
+msgid_plural "%d packages updated."
+msgstr[0] "%d Paket aktualisiert."
+msgstr[1] "%d Pakete aktualisiert."
+
+#, python-format
+msgid "Not enough free flash memory (%d MB)."
+msgstr "Zu wenig freier Flash-Speicher (%d MB)."
+
+#, python-format
+msgid "Installing the updates failed (opkg exit code %d)."
+msgstr "Die Updates konnten nicht installiert werden (opkg-Fehlercode %d)."
+
+#, python-format
+msgid "Unexpected error: %s"
+msgstr "Unerwarteter Fehler: %s"
+
+msgid "The update helper gave no answer."
+msgstr "Der Update-Helfer hat nicht geantwortet."
+
+#, python-format
+msgid "%(count)d updates are waiting, more than openATV's limit of %(limit)d. openATV recommends an online flash in this case."
+msgstr "Es warten %(count)d Updates, mehr als openATVs Grenze von %(limit)d. openATV empfiehlt in diesem Fall ein Online-Flash."
+
+msgid "The last update was interrupted, for example by a power cut."
+msgstr "Das letzte Update wurde unterbrochen, zum Beispiel durch einen Stromausfall."
+
+#, python-format
+msgid "There has been no successful update for %d days."
+msgstr "Seit %d Tagen gab es kein erfolgreiches Update."
+
+msgid "No update in the time window."
+msgstr "Im Zeitfenster gab es kein Update."
+
+#, python-format
+msgid ""
+"The automatic update did not work:\n"
+"%s\n"
+"\n"
+"The receiver keeps working as before."
+msgstr ""
+"Das automatische Update hat nicht geklappt:\n"
+"%s\n"
+"\n"
+"Der Receiver funktioniert weiter wie bisher."
+
+#, python-format
+msgid "Last run (%(time)s): %(result)s"
+msgstr "Letzter Lauf (%(time)s): %(result)s"
+
+msgid "Last run: never"
+msgstr "Letzter Lauf: noch nie"
+
+#, python-format
+msgid "Next run: %s"
+msgstr "Nächster Lauf: %s"
+
+msgid "No day is selected."
+msgstr "Kein Tag ausgewählt."
+
+msgid "Automatic updates are switched off."
+msgstr "Automatische Updates sind ausgeschaltet."
+
+msgid "Check now"
+msgstr "Jetzt prüfen"
+
+msgid "More"
+msgstr "Mehr"
+
+msgid "An update run is already in progress."
+msgstr "Es läuft bereits ein Update."
+
+msgid "Checking the feed, please wait..."
+msgstr "Feed wird geprüft, bitte warten..."
+
+msgid "Show log"
+msgstr "Log anzeigen"
+
+msgid "Update now"
+msgstr "Jetzt aktualisieren"
+
+msgid "ATV AutoUpdate"
+msgstr ""
+
+msgid "Check the traffic light and install all updates now?"
+msgstr "Ampel prüfen und jetzt alle Updates installieren?"
+
+msgid "Updating, please wait..."
+msgstr "Updates werden installiert, bitte warten..."
+
+msgid "Restart the receiver now?"
+msgstr "Receiver jetzt neu starten?"
+
+msgid "Update run"
+msgstr "Update-Lauf"
+
+msgid "Test run"
+msgstr "Testlauf"
+
+msgid "The log is empty."
+msgstr "Das Log ist leer."
+
+msgid "ATV AutoUpdate log"
+msgstr "ATV AutoUpdate Log"
+
+msgid "Close"
+msgstr "Schließen"
+
+msgid "Automatic online updates on a schedule"
+msgstr "Automatische Online-Updates nach Zeitplan"
+
+msgid "Automatic updates"
+msgstr "Automatische Updates"
+
+msgid "Installs openATV online updates by itself. Only while the receiver is in standby and only when the openATV feed traffic light is green."
+msgstr "Installiert die Online-Updates von openATV selbstständig. Nur im Standby und nur, wenn die Feed-Ampel von openATV auf Grün steht."
+
+msgid "Days"
+msgstr "Wochentage"
+
+msgid "On which days updates are installed. With 'Choose days' you tick each day yourself."
+msgstr "An welchen Tagen Updates installiert werden. Bei „Tage auswählen“ wird jeder Tag einzeln abgehakt."
+
+msgid "Monday"
+msgstr "Montag"
+
+msgid "Install updates on this day."
+msgstr "An diesem Tag Updates installieren."
+
+msgid "Tuesday"
+msgstr "Dienstag"
+
+msgid "Wednesday"
+msgstr "Mittwoch"
+
+msgid "Thursday"
+msgstr "Donnerstag"
+
+msgid "Friday"
+msgstr "Freitag"
+
+msgid "Saturday"
+msgstr "Samstag"
+
+msgid "Sunday"
+msgstr "Sonntag"
+
+msgid "Start time"
+msgstr "Startzeit"
+
+msgid "From this time on the receiver looks for updates. Choose a time when it is usually in standby, for example at night."
+msgstr "Ab dieser Uhrzeit sucht der Receiver nach Updates. Am besten eine Zeit wählen, zu der er meist im Standby ist, zum Beispiel nachts."
+
+msgid "Time window"
+msgstr "Zeitfenster"
+
+msgid "How long after the start time an update may still begin. While someone watches TV, a recording is due or the traffic light is not green, it waits and tries again. After that, it waits for the next update day."
+msgstr "So lange nach der Startzeit darf ein Update noch beginnen. Wird gerade ferngesehen, steht eine Aufnahme an oder ist die Ampel nicht grün, wartet es und versucht es erneut. Danach wartet es bis zum nächsten Update-Tag."
+
+msgid "Restart in standby after updates"
+msgstr "Nach Updates im Standby neu starten"
+
+msgid "Restarts the receiver after updates so they take effect. Never while someone watches TV: the restart waits until the receiver is in standby and goes back to standby right afterwards."
+msgstr "Startet den Receiver nach Updates neu, damit sie wirksam werden. Nie während ferngesehen wird: Der Neustart wartet, bis der Receiver im Standby ist, und danach geht er gleich wieder in den Standby."
+
+msgid "Wake from deep standby for updates"
+msgstr "Für Updates aus Deep-Standby wecken"
+
+msgid "If the receiver is switched off completely (deep standby) at the start time, it is switched on for the update and switched off again afterwards."
+msgstr "Ist der Receiver zur Startzeit ganz ausgeschaltet (Deep-Standby), wird er für das Update eingeschaltet und danach wieder ausgeschaltet."
+
+msgid "Show problems on the TV"
+msgstr "Probleme auf dem Fernseher anzeigen"
+
+msgid "Shows a short message once, the next time the receiver is switched on, if an update failed, was interrupted or has not worked for four weeks."
+msgstr "Schlägt ein Update fehl, wird es unterbrochen oder klappt vier Wochen lang keins, erscheint beim nächsten Einschalten einmal eine kurze Meldung."
+
+msgid "Test mode (install nothing)"
+msgstr "Testmodus (nichts installieren)"
+
+msgid "Checks the traffic light and the available updates at the start time and writes the result to the log, but installs nothing."
+msgstr "Prüft zur Startzeit die Ampel und die verfügbaren Updates und schreibt das Ergebnis ins Log, installiert aber nichts."

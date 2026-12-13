@@ -1,0 +1,266 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the ATVAutoUpdate package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: ATVAutoUpdate\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-14 00:39+0100\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=CHARSET\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
+
+msgid "Every day"
+msgstr ""
+
+msgid "Monday to Friday"
+msgstr ""
+
+msgid "Saturday and Sunday"
+msgstr ""
+
+msgid "Choose days"
+msgstr ""
+
+#, python-format
+msgid "%d hour"
+msgid_plural "%d hours"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "The receiver is in use."
+msgstr ""
+
+msgid "The receiver is shutting down."
+msgstr ""
+
+msgid "A recording is running."
+msgstr ""
+
+msgid "A recording starts soon."
+msgstr ""
+
+msgid "A timer switches channels soon."
+msgstr ""
+
+msgid "Someone is streaming from the receiver."
+msgstr ""
+
+msgid "Background jobs are running."
+msgstr ""
+
+msgid "green"
+msgstr ""
+
+msgid "yellow"
+msgstr ""
+
+msgid "red"
+msgstr ""
+
+#, python-format
+msgid "The feed traffic light is %s."
+msgstr ""
+
+msgid "The feed traffic light could not be read."
+msgstr ""
+
+msgid "The package list could not be read."
+msgstr ""
+
+msgid "No updates available."
+msgstr ""
+
+#, python-format
+msgid "%d update available."
+msgid_plural "%d updates available."
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
+msgid "%d package updated."
+msgid_plural "%d packages updated."
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
+msgid "Not enough free flash memory (%d MB)."
+msgstr ""
+
+#, python-format
+msgid "Installing the updates failed (opkg exit code %d)."
+msgstr ""
+
+#, python-format
+msgid "Unexpected error: %s"
+msgstr ""
+
+msgid "The update helper gave no answer."
+msgstr ""
+
+#, python-format
+msgid "%(count)d updates are waiting, more than openATV's limit of %(limit)d. openATV recommends an online flash in this case."
+msgstr ""
+
+msgid "The last update was interrupted, for example by a power cut."
+msgstr ""
+
+#, python-format
+msgid "There has been no successful update for %d days."
+msgstr ""
+
+msgid "No update in the time window."
+msgstr ""
+
+#, python-format
+msgid ""
+"The automatic update did not work:\n"
+"%s\n"
+"\n"
+"The receiver keeps working as before."
+msgstr ""
+
+#, python-format
+msgid "Last run (%(time)s): %(result)s"
+msgstr ""
+
+msgid "Last run: never"
+msgstr ""
+
+#, python-format
+msgid "Next run: %s"
+msgstr ""
+
+msgid "No day is selected."
+msgstr ""
+
+msgid "Automatic updates are switched off."
+msgstr ""
+
+msgid "Check now"
+msgstr ""
+
+msgid "More"
+msgstr ""
+
+msgid "An update run is already in progress."
+msgstr ""
+
+msgid "Checking the feed, please wait..."
+msgstr ""
+
+msgid "Show log"
+msgstr ""
+
+msgid "Update now"
+msgstr ""
+
+msgid "ATV AutoUpdate"
+msgstr ""
+
+msgid "Check the traffic light and install all updates now?"
+msgstr ""
+
+msgid "Updating, please wait..."
+msgstr ""
+
+msgid "Restart the receiver now?"
+msgstr ""
+
+msgid "Update run"
+msgstr ""
+
+msgid "Test run"
+msgstr ""
+
+msgid "The log is empty."
+msgstr ""
+
+msgid "ATV AutoUpdate log"
+msgstr ""
+
+msgid "Close"
+msgstr ""
+
+msgid "Automatic online updates on a schedule"
+msgstr ""
+
+msgid "Automatic updates"
+msgstr ""
+
+msgid "Installs openATV online updates by itself. Only while the receiver is in standby and only when the openATV feed traffic light is green."
+msgstr ""
+
+msgid "Days"
+msgstr ""
+
+msgid "On which days updates are installed. With 'Choose days' you tick each day yourself."
+msgstr ""
+
+msgid "Monday"
+msgstr ""
+
+msgid "Install updates on this day."
+msgstr ""
+
+msgid "Tuesday"
+msgstr ""
+
+msgid "Wednesday"
+msgstr ""
+
+msgid "Thursday"
+msgstr ""
+
+msgid "Friday"
+msgstr ""
+
+msgid "Saturday"
+msgstr ""
+
+msgid "Sunday"
+msgstr ""
+
+msgid "Start time"
+msgstr ""
+
+msgid "From this time on the receiver looks for updates. Choose a time when it is usually in standby, for example at night."
+msgstr ""
+
+msgid "Time window"
+msgstr ""
+
+msgid "How long after the start time an update may still begin. While someone watches TV, a recording is due or the traffic light is not green, it waits and tries again. After that, it waits for the next update day."
+msgstr ""
+
+msgid "Restart in standby after updates"
+msgstr ""
+
+msgid "Restarts the receiver after updates so they take effect. Never while someone watches TV: the restart waits until the receiver is in standby and goes back to standby right afterwards."
+msgstr ""
+
+msgid "Wake from deep standby for updates"
+msgstr ""
+
+msgid "If the receiver is switched off completely (deep standby) at the start time, it is switched on for the update and switched off again afterwards."
+msgstr ""
+
+msgid "Show problems on the TV"
+msgstr ""
+
+msgid "Shows a short message once, the next time the receiver is switched on, if an update failed, was interrupted or has not worked for four weeks."
+msgstr ""
+
+msgid "Test mode (install nothing)"
+msgstr ""
+
+msgid "Checks the traffic light and the available updates at the start time and writes the result to the log, but installs nothing."
+msgstr ""
