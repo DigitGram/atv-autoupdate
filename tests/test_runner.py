@@ -1,0 +1,167 @@
+"""Runs runner.py as a real process against a fake opkg and a fake traffic light page."""
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+RUNNER = Path(__file__).resolve().parent.parent / "src" / "ATVAutoUpdate" / "runner.py"
+
+FAKE_OPKG = """#!/bin/sh
+echo "$*" >> "$FAKE_DIR/calls"
+case "$1" in
+	update) exit "${FAKE_UPDATE_RC:-0}" ;;
+	list-upgradable) cat "$FAKE_DIR/upgradable"; exit 0 ;;
+	upgrade) cat > "$FAKE_DIR/stdin"; [ -e "$FAKE_DIR/installing" ] && echo marker-present > "$FAKE_DIR/marker_seen"; echo "Upgrading enigma2"; exit "${FAKE_UPGRADE_RC:-0}" ;;
+	flag) [ "$2" = hold ] && exit "${FAKE_HOLD_RC:-0}"; exit 0 ;;
+esac
+exit 1
+"""
+
+
+class RunnerBase(unittest.TestCase):
+	def setUp(self):
+		self.dir = Path(tempfile.mkdtemp())
+		opkg = self.dir / "opkg"
+		opkg.write_text(FAKE_OPKG)
+		opkg.chmod(0o755)
+		(self.dir / "upgradable").write_text("enigma2 - 7.6+git1 - 7.6+git2\nopenatv-base - 1.0 - 1.1\n")
+		self.setLight("gruen.png")
+
+	def setLight(self, image):
+		(self.dir / "ampel.html").write_text(f'<html><img src="/status/{image}"></html>')
+
+	def run_runner(self, *args, **env):
+		environment = dict(os.environ, FAKE_DIR=str(self.dir), ATVAU_OPKG=str(self.dir / "opkg"),
+			ATVAU_AMPEL_URL=(self.dir / "ampel.html").as_uri() + "?boxname={box}",
+			ATVAU_LOG=str(self.dir / "log"), ATVAU_MIN_FREE_MB="1",
+			ATVAU_INSTALLING=str(self.dir / "installing"), ATVAU_BUSYBOX_FLAG=str(self.dir / "busybox_flag"))
+		environment.update(env)
+		proc = subprocess.run([sys.executable, "-I", str(RUNNER), *args], capture_output=True, text=True, env=environment)
+		self.assertEqual(proc.returncode, 0, proc.stderr)
+		last = proc.stdout.strip().splitlines()[-1]
+		self.assertTrue(last.startswith("RESULT "), proc.stdout)
+		return json.loads(last[7:])
+
+	def calls(self):
+		path = self.dir / "calls"
+		return path.read_text().split("\n")[:-1] if path.exists() else []
+
+
+class RunnerTest(RunnerBase):
+	def test_green_installs_updates(self):
+		result = self.run_runner("run", "--box", "vuuno4kse")
+		self.assertEqual(result["status"], "updated")
+		self.assertEqual(result["packages"], ["enigma2 7.6+git1 -> 7.6+git2", "openatv-base 1.0 -> 1.1"])
+		self.assertEqual(self.calls(), ["update", "list-upgradable", "upgrade"])
+		self.assertTrue((self.dir / "stdin").read_text().startswith("N\n"))
+
+	def test_red_and_yellow_block(self):
+		for image, light in (("rot.png", "red"), ("gelb.png", "yellow")):
+			self.setLight(image)
+			result = self.run_runner("run", "--box", "vuuno4kse")
+			self.assertEqual(result["status"], "blocked")
+			self.assertIn(light, result["message"])
+		self.assertEqual(self.calls(), [])
+
+	def test_unknown_page_blocks(self):
+		(self.dir / "ampel.html").write_text("maintenance")
+		self.assertEqual(self.run_runner("run", "--box", "x")["status"], "blocked")
+
+	def test_unreachable_light_blocks(self):
+		result = self.run_runner("run", "--box", "x", ATVAU_AMPEL_URL="http://127.0.0.1:9/{box}")
+		self.assertEqual(result["status"], "blocked")
+		self.assertIn("unknown", result["message"])
+
+	def test_dry_run_installs_nothing(self):
+		result = self.run_runner("run", "--box", "x", "--dry-run")
+		self.assertEqual(result["status"], "available")
+		self.assertNotIn("upgrade", self.calls())
+
+	def test_nothing_to_do(self):
+		(self.dir / "upgradable").write_text("")
+		self.assertEqual(self.run_runner("run", "--box", "x")["status"], "uptodate")
+		self.assertNotIn("upgrade", self.calls())
+
+	def test_failed_feed_update_still_continues(self):
+		self.assertEqual(self.run_runner("run", "--box", "x", FAKE_UPDATE_RC="1")["status"], "updated")
+
+	def test_failed_upgrade_is_error(self):
+		result = self.run_runner("run", "--box", "x", FAKE_UPGRADE_RC="255")
+		self.assertEqual(result["status"], "error")
+
+	def test_low_flash_is_error(self):
+		result = self.run_runner("run", "--box", "x", ATVAU_MIN_FREE_MB=str(10 ** 9))
+		self.assertEqual(result["status"], "error")
+		self.assertNotIn("upgrade", self.calls())
+
+	def test_log_is_written(self):
+		self.run_runner("run", "--box", "vuuno4kse")
+		self.assertIn("Traffic light for vuuno4kse: green", (self.dir / "log").read_text())
+
+
+class OpenATVRulesTest(RunnerBase):
+	def setUp(self):
+		super().setUp()
+		(self.dir / "upgradable").write_text(
+			"enigma2 - 1 - 2\n"
+			"busybox - 1.36 - 1.37\n"
+			"busybox-syslog - 1.36 - 1.37\n"
+			"enigma2-plugin-settings-hans - 1 - 2\n"
+			"kernel-module-foo - 1 - 2\n"
+			"enigma2-plugin-picons-x - 1 - 2\n"
+			"openatv-spinner - 1 - 2\n")
+
+	def test_default_holds_everything_like_openatv(self):
+		result = self.run_runner("run", "--box", "x")
+		self.assertEqual(result["status"], "updated")
+		calls = self.calls()
+		self.assertEqual(calls[0:2], ["update", "list-upgradable"])
+		held = "busybox busybox-syslog enigma2-plugin-settings-hans kernel-module-foo enigma2-plugin-picons-x openatv-spinner"
+		self.assertEqual(calls[2:], [f"flag hold {held}", "upgrade", f"flag ok {held}"])
+		self.assertEqual(result["packages"], ["enigma2 1 -> 2", "busybox 1.36 -> 1.37", "busybox-syslog 1.36 -> 1.37"])
+		self.assertEqual((self.dir / "busybox_flag").read_text(), f"{self.dir / 'opkg'} install --force-reinstall busybox busybox-syslog\n")
+
+	def test_only_busybox_hold_when_overwrite_options_are_on(self):
+		self.run_runner("run", "--box", "x", "--hold", "")
+		self.assertEqual(self.calls()[2], "flag hold busybox busybox-syslog")
+
+	def test_install_marker_only_during_upgrade(self):
+		self.run_runner("run", "--box", "x")
+		self.assertTrue((self.dir / "marker_seen").exists())
+		self.assertFalse((self.dir / "installing").exists())
+
+	def test_failed_hold_installs_nothing(self):
+		result = self.run_runner("run", "--box", "x", FAKE_HOLD_RC="1")
+		self.assertEqual(result["status"], "error")
+		self.assertNotIn("upgrade", self.calls())
+		self.assertIn("flag ok", self.calls()[-1])
+		self.assertFalse((self.dir / "busybox_flag").exists())
+
+	def test_limit(self):
+		result = self.run_runner("run", "--box", "x", "--limit", "0")
+		self.assertEqual(result["code"], "too_many")
+		self.assertEqual(result["args"], [1, 0])
+		self.assertNotIn("upgrade", self.calls())
+
+	def test_conffile_answer_follows_openatv(self):
+		self.run_runner("run", "--box", "x", "--conffiles", "Y")
+		self.assertTrue((self.dir / "stdin").read_text().startswith("Y\n"))
+
+	def test_only_held_packages_is_up_to_date(self):
+		(self.dir / "upgradable").write_text("enigma2-plugin-picons-x - 1 - 2\n")
+		self.assertEqual(self.run_runner("run", "--box", "x")["status"], "uptodate")
+		self.assertNotIn("upgrade", self.calls())
+
+	def test_only_busybox_still_needs_restart(self):
+		(self.dir / "upgradable").write_text("busybox - 1.36 - 1.37\n")
+		result = self.run_runner("run", "--box", "x")
+		self.assertEqual(result["status"], "updated")
+		self.assertNotIn("upgrade", self.calls())
+		self.assertTrue((self.dir / "busybox_flag").exists())
+
+
+if __name__ == "__main__":
+	unittest.main()

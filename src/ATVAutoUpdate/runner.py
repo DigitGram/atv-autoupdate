@@ -1,0 +1,209 @@
+#!/usr/bin/env python3
+"""Does the blocking work outside of Enigma2: feed traffic light and opkg.
+
+The plugin starts this as a separate process so the GUI never freezes.
+The last line of stdout is "RESULT <json>", which the plugin reads.
+
+Usage:
+  runner.py run --box BOXNAME [--dry-run] [--hold CATEGORIES] [--distro NAME] [--limit N] [--conffiles Y|N]
+"""
+import argparse
+import json
+import os
+import shutil
+import subprocess
+import sys
+import time
+from urllib.request import urlopen
+
+AMPEL_URL = os.environ.get("ATVAU_AMPEL_URL", "https://ampel.mynonpublic.com/status/index.php?boxname={box}")
+OPKG = os.environ.get("ATVAU_OPKG", "/usr/bin/opkg")
+LOG_FILE = os.environ.get("ATVAU_LOG", "/etc/enigma2/atvautoupdate.log")
+INSTALLING_FLAG = os.environ.get("ATVAU_INSTALLING", "/etc/enigma2/atvautoupdate.installing")
+BUSYBOX_FLAG = os.environ.get("ATVAU_BUSYBOX_FLAG", "/etc/enigma2/.busybox_update_required")
+MIN_FREE_MB = int(os.environ.get("ATVAU_MIN_FREE_MB", "30"))
+LOG_KEEP_LINES = 1000
+
+
+def log(text):
+	stamp = time.strftime("%Y-%m-%d %H:%M:%S")
+	lines = [f"{stamp} {line}" for line in str(text).rstrip().splitlines() or [""]]
+	print("\n".join(lines), flush=True)
+	try:
+		with open(LOG_FILE, "a") as fd:
+			fd.write("\n".join(lines) + "\n")
+	except OSError:
+		pass
+
+
+def trim_log():
+	try:
+		with open(LOG_FILE) as fd:
+			lines = fd.readlines()
+		if len(lines) > LOG_KEEP_LINES:
+			with open(LOG_FILE, "w") as fd:
+				fd.writelines(lines[-LOG_KEEP_LINES:])
+	except OSError:
+		pass
+
+
+def result(status, code, message, args=(), packages=None):
+	"""`message` is English for the log, the plugin translates `code` with `args`."""
+	print("RESULT " + json.dumps({"status": status, "code": code, "args": list(args), "message": message, "packages": packages or []}), flush=True)
+	return 0
+
+
+def feed_status(box):
+	"""Read the openATV feed traffic light the same way the Online Update screen does.
+	Returns "green", "yellow", "red" or "unknown"."""
+	try:
+		with urlopen(AMPEL_URL.format(box=box), timeout=20) as fd:
+			page = fd.read()
+	except Exception as err:  # Any network problem means: we do not know.
+		log(f"Traffic light unreachable: {err}")
+		return "unknown"
+	if b"rot.png" in page:
+		return "red"
+	if b"gelb.png" in page:
+		return "yellow"
+	if b"gruen.png" in page:
+		return "green"
+	return "unknown"
+
+
+# The same filters as openATV's own online update (isExcluded in Components/Opkg.py).
+# BusyBox is always held back; the other categories only when the matching "overwrite"
+# option of openATV's software manager is off. The plugin passes those as --hold.
+HOLD_MARKERS = {
+	"settings": "-settings-",
+	"drivers": "kernel-module-",
+	"emus": "-softcams-",
+	"picons": "-picons-",
+	"bootlogo": "-bootlogo",
+}
+
+
+def held_back(name, hold, distro):
+	if "busybox" in name:
+		return True
+	if any(category in hold and marker in name for category, marker in HOLD_MARKERS.items()):
+		return True
+	return "spinner" in hold and f"{distro}-spinner" in name
+
+
+def opkg(*args, answer=None, timeout=600):
+	# Some opkg builds ask whether to replace a modified config file. `answer` is openATV's
+	# "overwrite config files" setting, given once for every possible question.
+	proc = subprocess.run([OPKG, *args], input=f"{answer}\n" * 100 if answer else "", capture_output=True, text=True, timeout=timeout)
+	return proc.returncode, (proc.stdout + proc.stderr).strip()
+
+
+def upgradable():
+	rc, out = opkg("list-upgradable")
+	packages = []
+	for line in out.splitlines():
+		parts = [part.strip() for part in line.split(" - ")]
+		if len(parts) == 3 and parts[0] and " " not in parts[0]:
+			packages.append(tuple(parts))
+	return rc, out, packages
+
+
+def remove_file(path):
+	try:
+		os.remove(path)
+	except OSError:
+		pass
+
+
+def cmd_run(args):
+	trim_log()
+	mode = " (test mode)" if args.dry_run else ""
+	log(f"--- Update run{mode} ---")
+
+	light = feed_status(args.box)
+	log(f"Traffic light for {args.box}: {light}")
+	if light != "green":
+		return result("blocked", "light", f"Feed traffic light is {light}", [light])
+
+	rc, out = opkg("update")
+	if rc != 0:
+		# openATV itself carries on when single feeds fail, as long as the main feed is fine.
+		log(f"opkg update reported problems (exit {rc}):\n{out}")
+
+	rc, out, packages = upgradable()
+	if rc != 0:
+		log(f"opkg list-upgradable failed (exit {rc}):\n{out}")
+		return result("retry", "list_failed", "Could not read the package list")
+
+	hold = set(filter(None, args.hold.split(",")))
+	held = [package for package in packages if held_back(package[0], hold, args.distro)]
+	busybox = [package[0] for package in held if package[0].startswith("busybox")]
+	install = [package for package in packages if package not in held]
+	if held:
+		log("Held back like in openATV's own update: " + ", ".join(package[0] for package in held))
+	shown = [f"{name} {old} -> {new}" for name, old, new in install + [package for package in held if package[0] in busybox]]
+	if not shown:
+		log("No updates available.")
+		return result("uptodate", "uptodate", "No updates available")
+	log(f"{len(shown)} update(s) available:\n" + "\n".join(shown))
+
+	if len(install) > args.limit:
+		log(f"{len(install)} updates are more than openATV's limit of {args.limit}. openATV recommends an online flash then, so nothing is installed.")
+		return result("error", "too_many", f"{len(install)} updates, more than the limit of {args.limit}", [len(install), args.limit], shown)
+
+	if args.dry_run:
+		return result("available", "available", f"{len(shown)} update(s) available", [len(shown)], shown)
+
+	free_mb = shutil.disk_usage("/").free // (1024 * 1024)
+	if free_mb < MIN_FREE_MB:
+		log(f"Only {free_mb} MB free in flash, need {MIN_FREE_MB} MB.")
+		return result("error", "low_flash", f"Not enough free flash memory ({free_mb} MB)", [free_mb], shown)
+
+	names = [package[0] for package in held]
+	rc = 0
+	with open(INSTALLING_FLAG, "w") as fd:  # Left behind only if the box dies during the upgrade.
+		fd.write(str(int(time.time())))
+	try:
+		if names:
+			rc, out = opkg("flag", "hold", *names)
+			if rc != 0:
+				log(f"opkg flag hold failed (exit {rc}):\n{out}")
+		if rc == 0 and install:
+			rc, out = opkg("upgrade", answer=args.conffiles, timeout=3600)
+			log(out)
+	finally:
+		if names:
+			opkg("flag", "ok", *names)
+		remove_file(INSTALLING_FLAG)
+	if rc != 0:
+		log(f"opkg upgrade failed (exit {rc}).")
+		return result("error", "upgrade_failed", f"opkg upgrade failed (exit {rc})", [rc], shown)
+	if busybox:
+		# Picked up by enigma2.sh after Enigma2 quits for a restart or deep standby, as openATV does it.
+		with open(BUSYBOX_FLAG, "w") as fd:
+			fd.write(" ".join([OPKG, "install", "--force-reinstall", *busybox]) + "\n")
+		log("BusyBox is installed during the next restart, like openATV does it.")
+	log(f"Upgrade finished, {len(shown)} package(s) updated.")
+	return result("updated", "updated", f"{len(shown)} package(s) updated", [len(shown)], shown)
+
+
+def main(argv=None):
+	parser = argparse.ArgumentParser()
+	sub = parser.add_subparsers(dest="command", required=True)
+	run = sub.add_parser("run")
+	run.add_argument("--box", required=True)
+	run.add_argument("--dry-run", action="store_true")
+	run.add_argument("--hold", default="settings,drivers,emus,picons,bootlogo,spinner", help="categories to hold back, comma separated")
+	run.add_argument("--distro", default="openatv")
+	run.add_argument("--limit", type=int, default=200, help="openATV's UpdateLimit")
+	run.add_argument("--conffiles", choices=("Y", "N"), default="N", help="answer when opkg asks about a modified config file")
+	args = parser.parse_args(argv)
+	try:
+		return cmd_run(args)
+	except Exception as err:  # Never leave the plugin without a result line.
+		log(f"Unexpected error: {err!r}")
+		return result("error", "unexpected", f"Unexpected error: {err}", [str(err)])
+
+
+if __name__ == "__main__":
+	sys.exit(main())
