@@ -60,6 +60,7 @@ class StreamServer:
 
 ACTION_MAP = ActionMapInstance()
 POPUPS = []
+DESKTOP_WIDTH = 1280
 STREAM_SERVER = StreamServer()
 
 
@@ -95,7 +96,7 @@ class Jobs:
 
 
 def install_stubs():
-	module("enigma", eTimer=Timer, eActionMap=types.SimpleNamespace(getInstance=lambda: ACTION_MAP), eStreamServer=types.SimpleNamespace(getInstance=lambda: STREAM_SERVER))
+	module("enigma", getDesktop=lambda screen: types.SimpleNamespace(size=lambda: types.SimpleNamespace(width=lambda: DESKTOP_WIDTH)), eTimer=Timer, eActionMap=types.SimpleNamespace(getInstance=lambda: ACTION_MAP), eStreamServer=types.SimpleNamespace(getInstance=lambda: STREAM_SERVER))
 	config = Section()
 	config.plugins = Section()
 	module("Screens")
@@ -498,6 +499,15 @@ class PluginTest(unittest.TestCase):
 		self.assertTrue(lines[6].endswith("Test run"))
 		self.assertEqual(lines[7], "   00:09:30  Traffic light for vuuno4kse: green")
 
+
+	def test_icon_follows_skin_resolution(self):
+		global DESKTOP_WIDTH
+		self.assertEqual(plugin.iconName(), "plugin.png")
+		DESKTOP_WIDTH = 1920
+		try:
+			self.assertEqual(plugin.iconName(), "plugin_fhd.png")
+		finally:
+			DESKTOP_WIDTH = 1280
 
 	def test_about(self):
 		text = plugin.aboutText()

@@ -11,7 +11,7 @@ trap 'rm -rf "$WORK"' EXIT
 
 TARGET="$WORK/data/usr/lib/enigma2/python/Plugins/Extensions/ATVAutoUpdate"
 mkdir -p "$TARGET" "$WORK/control" dist
-cp src/ATVAutoUpdate/*.py src/ATVAutoUpdate/setup.xml src/ATVAutoUpdate/plugin.png "$TARGET/"
+cp src/ATVAutoUpdate/*.py src/ATVAutoUpdate/setup.xml src/ATVAutoUpdate/*.png "$TARGET/"
 for po in po/*.po; do
 	lang=$(basename "$po" .po)
 	mkdir -p "$TARGET/locale/$lang/LC_MESSAGES"

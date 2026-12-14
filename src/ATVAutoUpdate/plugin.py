@@ -6,7 +6,7 @@ from shlex import quote
 from sys import maxsize
 from time import localtime, strftime, time
 
-from enigma import eActionMap, eStreamServer, eTimer
+from enigma import eActionMap, eStreamServer, eTimer, getDesktop
 
 import Screens.Standby
 import Tools.Notifications
@@ -171,6 +171,14 @@ def selectedDays():
 def safetyMargin():
 	durations = loadState().get("durations", [])
 	return max(RECORDING_MARGIN, 2 * max(durations, default=0))
+
+
+def iconName():
+	"""Full HD and larger skins stretch the 100x40 icon, so they get a sharp 150x60 one."""
+	try:
+		return "plugin_fhd.png" if getDesktop(0).size().width() > 1280 else "plugin.png"
+	except Exception:
+		return "plugin.png"
 
 
 def aboutText():
@@ -628,5 +636,5 @@ def openSetup(session, **kwargs):
 def Plugins(**kwargs):
 	return [
 		PluginDescriptor(where=PluginDescriptor.WHERE_SESSIONSTART, fnc=sessionStart, wakeupfnc=wakeupTime),
-		PluginDescriptor(name="ATV AutoUpdate", description=_("Automatic online updates on a schedule"), where=PluginDescriptor.WHERE_PLUGINMENU, icon="plugin.png", fnc=openSetup),
+		PluginDescriptor(name="ATV AutoUpdate", description=_("Automatic online updates on a schedule"), where=PluginDescriptor.WHERE_PLUGINMENU, icon=iconName(), fnc=openSetup),
 	]

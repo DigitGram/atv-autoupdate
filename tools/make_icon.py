@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Draws src/ATVAutoUpdate/plugin.png (100x40, the size openATV plugin icons use).
+"""Draws the plugin icons in src/ATVAutoUpdate/:
+plugin.png (100x40, HD skins) and plugin_fhd.png (150x60, Full HD skins).
 
 The symbol is drawn at 8x and scaled down for smooth edges. The text is drawn
 straight at the final size, so the font hinting keeps it sharp.
@@ -10,9 +11,8 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
-W, H = 100, 40
 SCALE = 8
-OUT = Path(__file__).resolve().parent.parent / "src" / "ATVAutoUpdate" / "plugin.png"
+FOLDER = Path(__file__).resolve().parent.parent / "src" / "ATVAutoUpdate"
 FONTS = "/usr/share/fonts/truetype/dejavu/"
 
 TOP, BOTTOM = (34, 52, 78), (12, 20, 32)
@@ -22,63 +22,75 @@ GREEN = (60, 200, 110)
 TEXT = (255, 255, 255)
 SUBTEXT = (180, 210, 245)
 
-CENTER = (19, 20)  # Symbol centre in final pixels.
-RADIUS = 12.5  # Ring centre line.
-STROKE = 3.2  # Ring width.
+# Per size: file, factor against 100x40, title font size and position, subtitle font size and position.
+SIZES = [
+	("plugin.png", 1.0, 18, (38, 1), 11, (38, 21)),
+	("plugin_fhd.png", 1.5, 27, (57, 1), 16, (57, 32)),
+]
 
 
-def background():
-	image = Image.new("RGB", (W, H))
-	draw = ImageDraw.Draw(image)
-	for y in range(H):
-		t = y / (H - 1)
-		draw.line([(0, y), (W, y)], fill=tuple(round(a + (b - a) * t) for a, b in zip(TOP, BOTTOM)))
-	draw.rectangle([0, 0, W - 1, H - 1], outline=BORDER)
-	return image
+class Icon:
+	def __init__(self, factor):
+		self.factor = factor
+		self.width, self.height = round(100 * factor), round(40 * factor)
+		self.center = (19 * factor, 20 * factor)
+		self.radius = 12.5 * factor  # Ring centre line.
+		self.stroke = 3.2 * factor  # Ring width.
 
+	def background(self):
+		image = Image.new("RGB", (self.width, self.height))
+		draw = ImageDraw.Draw(image)
+		for y in range(self.height):
+			t = y / (self.height - 1)
+			draw.line([(0, y), (self.width, y)], fill=tuple(round(a + (b - a) * t) for a, b in zip(TOP, BOTTOM)))
+		draw.rectangle([0, 0, self.width - 1, self.height - 1], outline=BORDER, width=round(self.factor))
+		return image
 
-def point(angle, radius):
-	cx, cy = CENTER
-	return ((cx + radius * math.cos(angle)) * SCALE, (cy + radius * math.sin(angle)) * SCALE)
+	def point(self, angle, radius):
+		cx, cy = self.center
+		return ((cx + radius * math.cos(angle)) * SCALE, (cy + radius * math.sin(angle)) * SCALE)
 
+	def arrow_arc(self, draw, start, end):
+		"""A clockwise ring segment from `start` to `end` degrees: round tail, arrowhead at the end."""
+		steps = 60
+		outer, inner = self.radius + self.stroke / 2, self.radius - self.stroke / 2
+		angles = [math.radians(start + (end - start) * i / steps) for i in range(steps + 1)]
+		draw.polygon([self.point(a, outer) for a in angles] + [self.point(a, inner) for a in reversed(angles)], fill=ARROWS)
+		tail_x, tail_y = self.point(angles[0], self.radius)
+		r = self.stroke / 2 * SCALE
+		draw.ellipse([tail_x - r, tail_y - r, tail_x + r, tail_y + r], fill=ARROWS)
+		# Arrowhead: base across the ring at `end`, tip further along the circle.
+		head = self.stroke * 1.5
+		end = math.radians(end)
+		tip = end + 6.5 * self.factor / self.radius
+		draw.polygon([self.point(end, self.radius + head), self.point(tip, self.radius), self.point(end, self.radius - head)], fill=ARROWS)
 
-def arrow_arc(draw, start, end):
-	"""A clockwise ring segment from `start` to `end` degrees: round tail, arrowhead at the end."""
-	steps = 60
-	outer, inner = RADIUS + STROKE / 2, RADIUS - STROKE / 2
-	angles = [math.radians(start + (end - start) * i / steps) for i in range(steps + 1)]
-	draw.polygon([point(a, outer) for a in angles] + [point(a, inner) for a in reversed(angles)], fill=ARROWS)
-	tail_x, tail_y = point(angles[0], RADIUS)
-	r = STROKE / 2 * SCALE
-	draw.ellipse([tail_x - r, tail_y - r, tail_x + r, tail_y + r], fill=ARROWS)
-	# Arrowhead: base across the ring at `end`, tip further along the circle.
-	head = STROKE * 1.5
-	tip = math.radians(end) + 6.5 / RADIUS
-	draw.polygon([point(math.radians(end), RADIUS + head), point(tip, RADIUS), point(math.radians(end), RADIUS - head)], fill=ARROWS)
-
-
-def symbol():
-	layer = Image.new("RGBA", (W * SCALE, H * SCALE), (0, 0, 0, 0))
-	draw = ImageDraw.Draw(layer)
-	arrow_arc(draw, 200, 300)
-	arrow_arc(draw, 20, 120)
-	# Download arrow in the middle: the update coming in.
-	cx, cy = (v * SCALE for v in CENTER)
-	shaft, head_w, head_h = 1.9 * SCALE, 5.2 * SCALE, 5.2 * SCALE
-	top, bottom = cy - 7.5 * SCALE, cy + 7 * SCALE
-	draw.rectangle([cx - shaft, top, cx + shaft, bottom - head_h + 1], fill=GREEN)
-	draw.polygon([(cx - head_w, bottom - head_h), (cx + head_w, bottom - head_h), (cx, bottom)], fill=GREEN)
-	return layer.resize((W, H), Image.LANCZOS)
+	def symbol(self):
+		layer = Image.new("RGBA", (self.width * SCALE, self.height * SCALE), (0, 0, 0, 0))
+		draw = ImageDraw.Draw(layer)
+		self.arrow_arc(draw, 200, 300)
+		self.arrow_arc(draw, 20, 120)
+		# Download arrow in the middle: the update coming in.
+		unit = self.factor * SCALE
+		cx, cy = (v * SCALE for v in self.center)
+		shaft, head_w, head_h = 1.9 * unit, 5.2 * unit, 5.2 * unit
+		top, bottom = cy - 7.5 * unit, cy + 7 * unit
+		draw.rectangle([cx - shaft, top, cx + shaft, bottom - head_h + 1], fill=GREEN)
+		draw.polygon([(cx - head_w, bottom - head_h), (cx + head_w, bottom - head_h), (cx, bottom)], fill=GREEN)
+		return layer.resize((self.width, self.height), Image.LANCZOS)
 
 
 def main():
-	image = background().convert("RGBA")
-	image.alpha_composite(symbol())
-	draw = ImageDraw.Draw(image)
-	draw.text((38, 1), "ATV", font=ImageFont.truetype(FONTS + "DejaVuSans-Bold.ttf", 18), fill=TEXT)
-	draw.text((38, 21), "AutoUpdate", font=ImageFont.truetype(FONTS + "DejaVuSansCondensed.ttf", 11), fill=SUBTEXT)
-	image.convert("RGB").save(OUT, optimize=True)
-	print(OUT)
+	for name, factor, title_size, title_at, sub_size, sub_at in SIZES:
+		icon = Icon(factor)
+		image = icon.background().convert("RGBA")
+		image.alpha_composite(icon.symbol())
+		draw = ImageDraw.Draw(image)
+		draw.text(title_at, "ATV", font=ImageFont.truetype(FONTS + "DejaVuSans-Bold.ttf", title_size), fill=TEXT)
+		draw.text(sub_at, "AutoUpdate", font=ImageFont.truetype(FONTS + "DejaVuSansCondensed.ttf", sub_size), fill=SUBTEXT)
+		out = FOLDER / name
+		image.convert("RGB").save(out, optimize=True)
+		print(out)
 
 
 if __name__ == "__main__":

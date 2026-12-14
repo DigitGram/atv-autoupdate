@@ -36,7 +36,7 @@ To change texts or add a language, edit `src/ATVAutoUpdate/plugin.py` or `setup.
 
 The log opens in the skin's console layout, grouped by run with the newest run first.
 
-The icon is drawn by `tools/make_icon.py` (Pillow, DejaVu fonts).
+The icons (100x40 for HD skins, 150x60 for Full HD skins) are drawn by `tools/make_icon.py` (Pillow, DejaVu fonts).
 
 ## Files on the box
 
