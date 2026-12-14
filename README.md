@@ -4,6 +4,8 @@ An Enigma2 plugin for openATV that installs online updates on a schedule, withou
 
 Made for a box you set up once, for example at your parents' place, and then forget.
 
+![The settings page of ATV AutoUpdate](docs/screenshots/settings.png)
+
 ## What it does
 
 - Runs on the days and at the time you choose: every day, Monday to Friday, the weekend, or any days you tick yourself.
@@ -20,13 +22,42 @@ What it does not do: move to a new openATV release (for example 7.5 to 7.6). Tha
 
 ## Install
 
+Download `enigma2-plugin-extensions-atvautoupdate_<version>_all.ipk` from the [latest release](https://github.com/DigitGram/atv-autoupdate/releases/latest). There is one package for all receiver models, because it contains no compiled code. It is tested with openATV 7.6.
+
+**With a USB stick, no terminal needed:**
+
+1. Copy the `.ipk` file onto a USB stick and plug it into the receiver.
+2. Open **File Commander** in the **Plugin Browser**, go to the USB stick, select the `.ipk` file, press **OK** and choose to install the package.
+3. Restart the GUI: **Main menu > Standby / Restart > Restart GUI**.
+
+**Over SSH:**
+
 ```sh
-./build.sh
-scp dist/enigma2-plugin-extensions-atvautoupdate_*_all.ipk root@<box>:/tmp/
+scp enigma2-plugin-extensions-atvautoupdate_*_all.ipk root@<box>:/tmp/
 ssh root@<box> 'opkg install /tmp/enigma2-plugin-extensions-atvautoupdate_*_all.ipk && init 4 && sleep 2 && init 3'
 ```
 
-The last command restarts the GUI so Enigma2 loads the plugin. You find it under Plugins as "ATV AutoUpdate".
+The last command restarts the GUI so Enigma2 loads the plugin.
+
+**Set it up:** open **ATV AutoUpdate** in the **Plugin Browser** and switch on **Automatic updates**. The defaults suit most boxes: every day at 03:00, a time window of 3 hours, restart in standby after updates, and a message on the TV if something goes wrong. Save with the green button. If the receiver is usually switched off completely (deep standby) rather than in standby, also switch on **Wake from deep standby for updates**.
+
+**Build it yourself** instead: `./build.sh` writes the package to `dist/` (needs `msgfmt` from gettext).
+
+### Verify the download
+
+Every release has a file `SHA256SUMS` with the checksum of the `.ipk`, and `SHA256SUMS.asc`, its GPG signature. The key
+is the one of `digitgram@proton.me`, fingerprint `E7AA EB31 A4DE CF99 B314 7E1D FAAB 30B5 FD49 0E93`. Download the
+`.ipk` into a folder, then:
+
+```sh
+curl -fsSL https://github.com/DigitGram.gpg | gpg --import
+curl -fsSLO https://github.com/DigitGram/atv-autoupdate/releases/latest/download/SHA256SUMS
+curl -fsSLO https://github.com/DigitGram/atv-autoupdate/releases/latest/download/SHA256SUMS.asc
+gpg --verify SHA256SUMS.asc SHA256SUMS
+sha256sum -c --ignore-missing SHA256SUMS
+```
+
+Trust the file only if gpg reports a good signature, the fingerprint matches the one above and `sha256sum` says `OK`.
 
 ## Look and languages
 
@@ -34,7 +65,9 @@ The settings page is openATV's own setup screen, so it follows the active skin. 
 
 To change texts or add a language, edit `src/ATVAutoUpdate/plugin.py` or `setup.xml`, run `po/update-pot.sh` and translate the new entries in `po/<language>.po` (by hand, or with `tools/fill_po.py` and a JSON table). `build.sh` compiles them.
 
-The log opens in the skin's console layout, grouped by run with the newest run first.
+The log (blue button **More > Show log**) opens in the skin's console layout, grouped by run with the newest run first.
+
+![The log, newest run first](docs/screenshots/log.png)
 
 The icons (100x40 for HD skins, 150x60 for Full HD skins) are drawn by `tools/make_icon.py` (Pillow, DejaVu fonts).
 
@@ -49,13 +82,16 @@ The icons (100x40 for HD skins, 150x60 for Full HD skins) are drawn by `tools/ma
 
 ## Development
 
-`src/ATVAutoUpdate/schedule.py` and `runner.py` have no Enigma2 imports and are tested locally:
+`src/ATVAutoUpdate/schedule.py` and `runner.py` have no Enigma2 imports and are tested locally. `plugin.py` is tested against small stand-ins for the Enigma2 modules it uses (see `tests/test_plugin.py`). The real test is on a receiver.
 
 ```sh
+python3 -m pyflakes src tests tools
 python3 -m unittest discover -s tests
+shellcheck build.sh po/update-pot.sh
+./build.sh
 ```
 
-`plugin.py` is tested against small stand-ins for the Enigma2 modules it uses (see `tests/test_plugin.py`). The real test is on a receiver.
+CI runs the same on every push and attaches the `.ipk` to each published release. How to contribute is in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
