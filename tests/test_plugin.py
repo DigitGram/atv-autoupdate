@@ -470,7 +470,7 @@ class PluginTest(unittest.TestCase):
 		plugin.cfg.days.value = "custom"
 		plugin.cfg.wed.value = False
 		self.assertEqual(plugin.selectedDays(), ())
-		self.assertIn("No day is selected.", plugin.statusText())
+		self.assertEqual(plugin.nextRunText(), "No day is selected.")
 
 	def test_margin_learns_from_slow_updates(self):
 		self.assertEqual(plugin.safetyMargin(), 45 * 60)

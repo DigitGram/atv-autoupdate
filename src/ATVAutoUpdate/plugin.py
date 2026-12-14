@@ -124,7 +124,7 @@ def parseResult(data):
 
 def describe(result):
 	"""Translated text for a result from runner.py or the plugin itself."""
-	code = result.get("code") or result.get("status")  # Results saved by early test builds have no code.
+	code = result.get("code")
 	args = result.get("args") or [0]
 	if code in REASONS:
 		text = _(REASONS[code])
@@ -471,10 +471,6 @@ def nextRunText():
 	return _("Next run: %s") % formatTime(upcoming) if upcoming else _("No day is selected.")
 
 
-def statusText():
-	return f"{lastRunText()}\n{nextRunText()}"
-
-
 class AutoUpdateSetup(Setup):
 	"""openATV's own setup screen, so it looks like the rest of the active skin."""
 
@@ -496,21 +492,15 @@ class AutoUpdateSetup(Setup):
 			# The first item also shows the last run; on the others the help text needs the room.
 			self["description"].setText(f"{self['description'].getText()}\n\n{lastRunText()}".strip())
 
-	def showBusy(self, text):
-		self.setFootnote(text)
-
-	def refreshStatus(self):
-		self.selectionChanged()
-
 	def checkNow(self):
 		if updater.busy:
 			self.session.open(MessageBox, _("An update run is already in progress."), MessageBox.TYPE_INFO, timeout=5)
 			return
-		self.showBusy(_("Checking the feed, please wait..."))
+		self.setFootnote(_("Checking the feed, please wait..."))
 		updater.startRun(None, dryRun=True, callback=self.checkDone)
 
 	def checkDone(self, result):
-		self.refreshStatus()
+		self.selectionChanged()
 		text = describe(result)
 		if result["packages"]:
 			text += "\n\n" + "\n".join(result["packages"][:20])
@@ -538,11 +528,11 @@ class AutoUpdateSetup(Setup):
 
 	def updateConfirmed(self, answer):
 		if answer:
-			self.showBusy(_("Updating, please wait..."))
+			self.setFootnote(_("Updating, please wait..."))
 			updater.startRun(None, dryRun=False, callback=self.updateDone)
 
 	def updateDone(self, result):
-		self.refreshStatus()
+		self.selectionChanged()
 		if result["status"] == "updated":
 			self.session.openWithCallback(self.rebootConfirmed, MessageBox, describe(result) + "\n\n" + _("Restart the receiver now?"), MessageBox.TYPE_YESNO)
 		else:
