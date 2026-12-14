@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ATVAutoUpdate\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-14 00:54+0100\n"
+"POT-Creation-Date: 2026-12-14 01:27+0100\n"
 "Language: fr\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -115,6 +115,10 @@ msgstr "Aucune mise à jour pendant la plage horaire."
 #, python-format
 msgid "Author: %s"
 msgstr "Auteur : %s"
+
+#, python-format
+msgid "License: %s"
+msgstr "Licence : %s"
 
 msgid "Installs openATV online updates automatically on a schedule, only in standby and only when the feed traffic light is green."
 msgstr "Installe automatiquement les mises à jour en ligne d'openATV selon un planning, uniquement en veille et uniquement quand le feu du feed est au vert."

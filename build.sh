@@ -27,6 +27,7 @@ Priority: optional
 Maintainer: DigitGram
 Architecture: all
 Depends: enigma2
+License: GPL-2.0-or-later
 EOF
 
 echo "2.0" > "$WORK/debian-binary"

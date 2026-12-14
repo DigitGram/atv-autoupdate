@@ -56,3 +56,10 @@ python3 -m unittest discover -s tests
 ```
 
 `plugin.py` is tested against small stand-ins for the Enigma2 modules it uses (see `tests/test_plugin.py`). The real test is on a receiver.
+
+## License
+
+Copyright (C) 2026 DigitGram. ATV AutoUpdate is free software: you can redistribute it and/or
+modify it under the terms of the [GNU General Public License](LICENSE) as published by the
+Free Software Foundation, either version 2 of the License, or (at your option) any later
+version. It comes without any warranty. The icons are part of the project and under the same license.

@@ -187,6 +187,7 @@ def aboutText():
 	return "\n".join([
 		f"ATV AutoUpdate {VERSION}",
 		_("Author: %s") % AUTHOR,
+		_("License: %s") % "GPL-2.0-or-later",
 		"",
 		_("Installs openATV online updates automatically on a schedule, only in standby and only when the feed traffic light is green."),
 		"",

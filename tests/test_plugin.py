@@ -513,6 +513,7 @@ class PluginTest(unittest.TestCase):
 		text = plugin.aboutText()
 		self.assertIn(f"ATV AutoUpdate {plugin.VERSION}", text)
 		self.assertIn("Author: DigitGram", text)
+		self.assertIn("License: GPL-2.0-or-later", text)
 		self.assertIn("Receiver: Vu+ Uno4K SE", text)
 		self.assertIn("Image: OpenATV 7.6.0", text)
 
