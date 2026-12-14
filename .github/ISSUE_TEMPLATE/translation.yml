@@ -1,0 +1,41 @@
+name: Translation fix
+description: A wrong or awkward translation, or a new language
+body:
+- type: markdown
+  attributes:
+    value: German is maintained by the author. French is a first draft made with an AI assistant and not yet reviewed by a
+      native speaker, so corrections are very welcome. A pull request on the `.po` file in `po/` is the fastest way, but an
+      issue works too.
+- type: dropdown
+  id: lang
+  attributes:
+    label: Language
+    options:
+    - Deutsch
+    - Français
+    - English (source strings)
+    - A new language
+  validations:
+    required: true
+- type: input
+  id: where
+  attributes:
+    label: Where is the text?
+    description: The screen or setting, and the English text next to it.
+  validations:
+    required: true
+- type: textarea
+  id: now
+  attributes:
+    label: What does it say now?
+- type: textarea
+  id: better
+  attributes:
+    label: What should it say?
+  validations:
+    required: true
+- type: input
+  id: version
+  attributes:
+    label: ATV AutoUpdate version (optional)
+    placeholder: ATV AutoUpdate 1.0.0

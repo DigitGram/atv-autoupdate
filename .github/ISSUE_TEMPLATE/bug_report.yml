@@ -1,0 +1,87 @@
+name: Bug report
+description: Something in ATV AutoUpdate does not work as expected
+labels:
+- bug
+body:
+- type: markdown
+  attributes:
+    value: Thanks for reporting! The more of this you fill in, the faster it gets fixed. Please search the existing issues
+      first.
+- type: textarea
+  id: what
+  attributes:
+    label: What happened?
+    description: A short description of the problem. What did you expect instead?
+  validations:
+    required: true
+- type: textarea
+  id: steps
+  attributes:
+    label: Steps to reproduce
+    placeholder: '1. Set the start time to ...
+
+      2. Put the receiver into standby
+
+      3. ...'
+- type: dropdown
+  id: area
+  attributes:
+    label: Where does it happen?
+    options:
+    - Scheduled update (did not run, ran at the wrong time, failed)
+    - Restart after updates
+    - Wake from deep standby
+    - Message on the TV
+    - Settings page
+    - Check now / Update now
+    - Log or About page
+    - Installation
+    - Other
+  validations:
+    required: true
+- type: input
+  id: version
+  attributes:
+    label: ATV AutoUpdate version
+    description: Shown under More > About on the settings page.
+    placeholder: ATV AutoUpdate 1.0.0
+  validations:
+    required: true
+- type: input
+  id: box
+  attributes:
+    label: Receiver and openATV version
+    description: Both are shown under More > About too.
+    placeholder: Vu+ Uno4K SE, openATV 7.6.0
+  validations:
+    required: true
+- type: input
+  id: skin
+  attributes:
+    label: Skin (optional)
+    placeholder: MetrixHD with MyMetrixLite
+- type: textarea
+  id: settings
+  attributes:
+    label: Settings (optional)
+    description: 'Output of `grep atvautoupdate /etc/enigma2/settings` (lines that are missing are at their default).'
+    render: shell
+- type: textarea
+  id: log
+  attributes:
+    label: Log
+    description: 'More > Show log on the settings page, or `tail -100 /etc/enigma2/atvautoupdate.log` over SSH. The log lists
+      package names but no passwords or personal data; look through it before pasting anyway.'
+    render: shell
+- type: textarea
+  id: shots
+  attributes:
+    label: Screenshots (optional)
+    description: Drag and drop images here. The screenshot button in OpenWebif takes one of the TV picture.
+- type: checkboxes
+  id: dupes
+  attributes:
+    label: Before sending
+    options:
+    - label: I searched the existing issues and found none for this problem
+      required: true
