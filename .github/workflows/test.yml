@@ -1,0 +1,32 @@
+name: tests
+on: [push, pull_request]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"  # what openATV 7.6 ships
+      - run: pip install pyflakes
+      - run: pyflakes src tests tools
+      - run: python -m unittest discover -s tests -v
+      - run: shellcheck build.sh po/update-pot.sh
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends gettext
+      - name: every translation compiles
+        run: for po in po/*.po; do msgfmt -c -o /dev/null "$po"; done
+      - run: ./build.sh
+      - name: the package holds what the receiver needs
+        run: |
+          ipk=$(ls dist/enigma2-plugin-extensions-atvautoupdate_*_all.ipk)
+          test "$(ar t "$ipk" | tr '\n' ' ')" = "debian-binary control.tar.gz data.tar.gz "
+          ar p "$ipk" control.tar.gz | tar -xzO ./control | grep -qx "Version: $(sed -n 's/^VERSION = "\(.*\)"/\1/p' src/ATVAutoUpdate/plugin.py)"
+          ar p "$ipk" data.tar.gz | tar -tz > files.txt
+          for f in __init__.py plugin.py runner.py schedule.py setup.xml plugin.png plugin_fhd.png locale/de/LC_MESSAGES/ATVAutoUpdate.mo locale/fr/LC_MESSAGES/ATVAutoUpdate.mo; do
+            grep -qx "./usr/lib/enigma2/python/Plugins/Extensions/ATVAutoUpdate/$f" files.txt || { echo "missing: $f"; exit 1; }
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ipk
+          path: dist/*.ipk

@@ -1,0 +1,28 @@
+name: release
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  attach:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name }}
+      - name: the tag must match the version in plugin.py
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: test "v$(sed -n 's/^VERSION = "\(.*\)"/\1/p' src/ATVAutoUpdate/plugin.py)" = "$TAG"
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends gettext
+      # SHA256SUMS and SHA256SUMS.asc are made by hand once the .ipk is attached
+      - name: build and attach the .ipk
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          ./build.sh
+          gh release upload "$TAG" dist/enigma2-plugin-extensions-atvautoupdate_*_all.ipk --clobber
