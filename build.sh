@@ -30,6 +30,17 @@ Depends: enigma2
 License: GPL-2.0-or-later
 EOF
 
+# The box compiles the .py files into .pyc next to them. opkg does not know those files, and
+# openATV still loads a plugin from plugin.pyc alone, so remove them with the package.
+cat > "$WORK/control/postrm" <<'SCRIPT'
+#!/bin/sh
+DIR=/usr/lib/enigma2/python/Plugins/Extensions/ATVAutoUpdate
+rm -rf "$DIR"/*.pyc "$DIR/__pycache__"
+rmdir "$DIR" 2>/dev/null
+exit 0
+SCRIPT
+chmod 755 "$WORK/control/postrm"
+
 echo "2.0" > "$WORK/debian-binary"
 tar --owner=0 --group=0 --numeric-owner -czf "$WORK/control.tar.gz" -C "$WORK/control" .
 tar --owner=0 --group=0 --numeric-owner --mode=go-w -czf "$WORK/data.tar.gz" -C "$WORK/data" .
