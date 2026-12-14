@@ -1,4 +1,5 @@
 """Runs runner.py as a real process against a fake opkg and a fake traffic light page."""
+import importlib.util
 import json
 import os
 import subprocess
@@ -161,6 +162,20 @@ class OpenATVRulesTest(RunnerBase):
 		self.assertEqual(result["status"], "updated")
 		self.assertNotIn("upgrade", self.calls())
 		self.assertTrue((self.dir / "busybox_flag").exists())
+
+
+class TimeoutTest(unittest.TestCase):
+	def test_hanging_opkg_is_a_normal_failure(self):
+		spec = importlib.util.spec_from_file_location("runner", RUNNER)
+		runner = importlib.util.module_from_spec(spec)
+		spec.loader.exec_module(runner)
+		with tempfile.TemporaryDirectory() as folder:
+			runner.OPKG = str(Path(folder) / "opkg")
+			Path(runner.OPKG).write_text("#!/bin/sh\nsleep 5\n")
+			Path(runner.OPKG).chmod(0o755)
+			rc, out = runner.opkg("upgrade", timeout=0.5)
+		self.assertEqual(rc, 124)
+		self.assertIn("opkg upgrade took longer than 0.5 s", out)
 
 
 if __name__ == "__main__":

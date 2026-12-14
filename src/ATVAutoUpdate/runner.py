@@ -94,7 +94,10 @@ def held_back(name, hold, distro):
 def opkg(*args, answer=None, timeout=600):
 	# Some opkg builds ask whether to replace a modified config file. `answer` is openATV's
 	# "overwrite config files" setting, given once for every possible question.
-	proc = subprocess.run([OPKG, *args], input=f"{answer}\n" * 100 if answer else "", capture_output=True, text=True, timeout=timeout)
+	try:
+		proc = subprocess.run([OPKG, *args], input=f"{answer}\n" * 100 if answer else "", capture_output=True, text=True, timeout=timeout)
+	except subprocess.TimeoutExpired:  # Stopped by us, reported like any other opkg failure.
+		return 124, f"opkg {args[0]} took longer than {timeout} s and was stopped."
 	return proc.returncode, (proc.stdout + proc.stderr).strip()
 
 
