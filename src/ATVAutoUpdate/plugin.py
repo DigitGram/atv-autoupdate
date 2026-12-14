@@ -1,6 +1,6 @@
 from datetime import datetime
 from json import dump, load, loads
-from os import remove
+from os import remove, replace
 from os.path import dirname, exists, join
 from shlex import quote
 from sys import maxsize
@@ -98,8 +98,9 @@ def updateState(**values):
 	state = loadState()
 	state.update(values)
 	try:
-		with open(STATE_FILE, "w") as fd:
+		with open(STATE_FILE + ".tmp", "w") as fd:
 			dump(state, fd)
+		replace(STATE_FILE + ".tmp", STATE_FILE)  # A power cut never leaves a half-written file.
 	except OSError as err:
 		log(f"Cannot write {STATE_FILE}: {err}")
 
