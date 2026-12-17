@@ -829,7 +829,7 @@ class AutoUpdateSetup(Setup):
 		current = self["config"].getCurrent()
 		if current and len(current) > 1 and current[1] is cfg.backup:
 			drive = findDrive()
-			target = _("Backups go to %s.") % drive if drive else _("No suitable drive found.")
+			target = _("Backups go to %s.") % join(drive, "images") if drive else _("No suitable drive found.")
 			self["description"].setText(f"{target}\n\n{self['description'].getText()}".strip())
 		if current and len(current) > 1 and current[1] is cfg.enabled:
 			# The first item also shows the last run; on the others the help text needs the room.
