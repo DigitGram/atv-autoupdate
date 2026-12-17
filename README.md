@@ -1,47 +1,176 @@
-# ATV AutoUpdate
+<p align="center">
+  <img src="docs/media/banner.png" width="100%" alt="ATV AutoUpdate: the settings page and the log of the last nights on an openATV receiver">
+</p>
 
-An Enigma2 plugin for openATV that installs online updates on a schedule, unattended.
+<h1 align="center">ATV AutoUpdate</h1>
 
-Made for a box you set up once, for example at your parents' place, and then forget.
+<p align="center">
+  <b>Set it up once. Stay current.</b> Unattended online updates for openATV receivers,<br>
+  only when the feed traffic light is green and the box is in standby.
+</p>
 
-![The settings page of ATV AutoUpdate](docs/screenshots/settings.png)
+<p align="center">
+  <a href="https://github.com/DigitGram/atv-autoupdate/actions/workflows/test.yml"><img src="https://github.com/DigitGram/atv-autoupdate/actions/workflows/test.yml/badge.svg" alt="Tests"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--2.0--or--later-blue" alt="License: GPL-2.0-or-later"></a>
+  <a href="https://github.com/DigitGram/atv-autoupdate/releases/latest"><img src="https://img.shields.io/github/v/release/DigitGram/atv-autoupdate" alt="Latest release"></a>
+</p>
 
-## What it does
+<p align="center">
+  <b>English</b> | <a href="README.de.md">Deutsch</a>
+</p>
 
-- Runs on the days and at the time you choose: every day, Monday to Friday, the weekend, or any days you tick yourself.
-- Checks the openATV feed traffic light first and only updates when it is green.
-- Only starts while the receiver is in standby, with no recording, channel-switch, shutdown or restart timer due soon, nobody streaming and no background jobs. "Soon" is 45 minutes, or twice the longest of the last five updates if that is more, so slow internet lines get more time.
-- Follows the rules of openATV's own online update: BusyBox and, depending on the software manager options, also settings files, drivers, softcams, picons, boot logo and spinner are held back. BusyBox is installed during the next restart, as openATV does it. With more than openATV's update limit (200 packages) it installs nothing, because openATV recommends an online flash in that case.
-- If it has to wait, it keeps trying within a time window (1 to 6 hours). It asks the traffic light again every 30 minutes.
-- While it runs, openATV lists it as a background job and asks before you switch the receiver off or reboot it.
-- Restarts the receiver after an update and puts it straight back into standby.
-- Optional: wakes the receiver from deep standby, updates, and switches it off again.
-- Leaves the TV and the AV receiver alone: openATV normally switches them on over HDMI-CEC after every restart, and the plugin skips that for its own restarts and wakeups. When it switches the receiver back to deep standby, it does not switch them off either. When you switch the receiver on yourself, they come on as usual.
-- If an update fails or is interrupted (for example by a power cut), or there has been no successful update for four weeks, it shows a short message on the TV the next time someone switches the receiver on. Problems are not reported anywhere else.
-- Test mode: checks everything but installs nothing.
+<p align="center">
+  <a href="#install"><b>Install</b></a> |
+  <a href="#safe-by-design">Safety</a> |
+  <a href="#by-hand-or-automatically">By hand or automatically</a> |
+  <a href="#verify-the-download">Verify the download</a> |
+  <a href="https://digitgram.github.io/atv-autoupdate/">Website</a>
+</p>
 
-It keeps the installed openATV version up to date. To upgrade to a new version, such as 7.6 to 8.0, you still have to flash it yourself.
+Some receivers never get updated: the one at your parents' place, the one in the holiday home, the second box
+nobody thinks about. Months later there are hundreds of packages waiting, and openATV rightly advises against
+installing that many online. ATV AutoUpdate installs them in small steps, at night, while nobody is watching.
+
+It uses openATV's own feeds, traffic light and update rules, and it would rather skip a night than take a risk.
+
+## Why use it
+
+- **Small steps.** Fixes arrive soon after openATV publishes them, not as one huge update a year later.
+- **Nobody has to do anything.** No remote control, no SSH, no phone calls.
+- **Nobody is disturbed.** It only works in standby, and the TV and the AV receiver stay off.
+- **You can see what happened.** A short overview shows every night at a glance, the full log lists every package.
+- **You hear about problems.** A failed or interrupted update shows up as a message on the TV, and so does anything the self-check finds afterwards.
+
+## Safe by design
+
+Before it installs anything on its own, **all** of this has to be true:
+
+| Check | If not |
+| --- | --- |
+| The openATV feed traffic light is green | Waits and asks again |
+| The receiver is in standby | Waits |
+| No recording is running, and no recording or channel-switch timer is due soon | Waits |
+| No shutdown or restart timer is due soon | Waits |
+| Nobody is streaming from the receiver, and no background job is running | Waits |
+| The package list of the main feed could be loaded | Tries again later |
+| No more updates are waiting than openATV's limit for online updates | Installs nothing and tells you |
+| Enough flash memory is free | Installs nothing and tells you |
+| Every package has been downloaded | Installs nothing and tries again later |
+
+"Soon" means 45 minutes, or twice the longest recent update if that is more, so slow lines get more time.
+Waiting lasts until the end of the time window you set (1 to 6 hours), then the next update day is tried.
+
+You can also start a run yourself with **More > Update now**. It still needs the green light and checks the feed, the
+size, the free memory and the download, but it does not wait for standby, because you are sitting there.
+
+### A backup first, if you want one
+
+Switch on **Backup before updates** and the plugin saves openATV's own image backup to a hard disk or USB stick before
+it installs anything. It only does so when there is something to install. **No backup, no update:** if there is no
+drive with enough room, or the backup fails, nothing is installed and you are told. It keeps the last three (1 to 5,
+your choice) and only ever deletes backups it made itself. Restoring one is done by hand with openATV's flash tool.
+
+While it installs:
+
+- opkg is never stopped halfway, however long it takes.
+- openATV lists the run as a background job and asks before you switch the receiver off or reboot it.
+- An update cut off by a power failure is noticed at the next start and reported on the TV.
+
+After it, the receiver restarts straight back into standby. openATV normally switches the TV and the AV
+receiver on over HDMI-CEC after every restart; the plugin skips that for its own restarts and wakeups.
+
+### A check afterwards
+
+Five minutes after the next start that follows an update, the plugin compares the receiver with how it was before:
+
+- Are the services that ran still running, softcam included?
+- Are the drives and network shares still mounted, and is there still a network?
+- Is any package half installed, does any plugin no longer load, is there a new crash log?
+
+If something is missing, the next person to switch the receiver on sees a message. Picture and decryption cannot be
+checked in standby. If Enigma2 does not start at all, openATV 8.0's own Open Recovery Manager steps in.
+
+Automatic updates are **off** until you switch them on, and **Test mode** runs the checks without installing
+anything.
+
+## By hand or automatically
+
+Updating by hand is a good habit, because you check things first and pick a quiet moment. The plugin does the
+same, every time, and follows the rules of openATV's **Software update** screen:
+
+| | By hand | ATV AutoUpdate |
+| --- | --- | --- |
+| Traffic light | You look at it | Has to be green |
+| BusyBox and the files your software manager settings protect | Held back | Held back, read from the same settings |
+| BusyBox update | Installed at the next restart | Installed at the next restart |
+| Very large update | Warns and suggests flashing | Installs nothing above the same limit |
+| Changed configuration files | Asks, or follows your setting | Follows your setting; if that is "ask", keeps your file |
+| When | When you have time | At night, in standby, with nothing else going on |
+| Record of what changed | On screen while it runs | Kept in a log, with old and new versions |
+
+**What it cannot do:** it cannot read announcements in the forum, and a green light is not a promise that an
+update is free of bugs. If you want to judge each update yourself, keep updating by hand.
+
+## Screenshots
+
+The settings page is openATV's own setup screen, so it follows your skin.
+
+| Settings | One line per night |
+| --- | --- |
+| ![The settings page of ATV AutoUpdate](docs/screenshots/settings.png) | ![The overview log: nights with updates, quiet nights and one night that waited](docs/screenshots/log.png) |
+| **Every package, with old and new version** | **What the next person sees after a problem** |
+| ![The full log of one update run](docs/screenshots/log-details.png) | ![A warning on the TV listing what the self-check found](docs/screenshots/notice.png) |
+
+The log is behind the blue button, **More > Show log**. The yellow button switches between the overview and the full log.
+
+## Settings
+
+- **Days and time:** every day, Monday to Friday, the weekend, or the days you tick. The default is every day at 03:00.
+- **Time window:** how long after the start time an update may still begin.
+- **Backup before updates:** off by default.
+- **Restart in standby after updates:** on by default.
+- **Wake from deep standby for updates:** for receivers that are switched off completely at night.
+- **Show problems on the TV:** a failed or interrupted update, a finding of the self-check, or four weeks without a successful update.
+- **Test mode:** checks everything but installs nothing.
+
+The plugin speaks English, German and French and follows the receiver's language.
+**Is your language missing?** [This short guide](CONTRIBUTING.md#translate-the-plugin) shows how to add it, no programming needed.
+
+## What it does not do
+
+- It never flashes an image. To upgrade to a new openATV version, such as 7.6 to 8.0, you still have to flash it yourself.
+- It cannot roll an update back by itself. With a backup, you restore it by hand.
+- It does not choose packages. Like openATV's online update, it upgrades what your configured feeds offer, third-party feeds included.
+- It does not update itself. Install a new release the same way you installed the first one.
+
+## Privacy and trust
+
+- It contacts openATV's traffic light server (the same request the Software update screen makes, with your
+  receiver model) and the feeds you already have. No telemetry, no accounts, no open ports, no extra feeds.
+- It is a small amount of plain Python that you can read, with automated tests. No compiled code.
+- Releases are signed, see [Verify the download](#verify-the-download).
 
 ## Install
 
-Download `enigma2-plugin-extensions-atvautoupdate_<version>_all.ipk` from the [latest release](https://github.com/DigitGram/atv-autoupdate/releases/latest). There is one package for all receiver models, because it contains no compiled code. It is tested with openATV 7.6 and 8.0.1.
+There is one package for all receiver models. It is tested with openATV 8.0.1 on a Vu+ Uno 4K SE; reports from other receivers are welcome.
 
-**With a USB stick, no terminal needed:**
+**One command**, over SSH or telnet on the receiver:
 
-1. Copy the `.ipk` file onto a USB stick and plug it into the receiver.
+```sh
+wget -qO /tmp/atvautoupdate.ipk https://github.com/DigitGram/atv-autoupdate/releases/latest/download/atvautoupdate.ipk && opkg install /tmp/atvautoupdate.ipk && init 4 && sleep 2 && init 3
+```
+
+The last part restarts the GUI so Enigma2 loads the plugin.
+
+**Or with a USB stick, no terminal needed:**
+
+1. Download the `.ipk` file from the [latest release](https://github.com/DigitGram/atv-autoupdate/releases/latest), copy it onto a USB stick and plug that into the receiver.
 2. Open **File Commander** in the **Plugin Browser**, go to the USB stick, select the `.ipk` file, press **OK** and choose to install the package.
 3. The plugin starts right away and asks whether to open its settings. No restart is needed. After an update of the plugin it asks to restart the GUI instead.
 
-**Over SSH:**
+`atvautoupdate.ipk` and `enigma2-plugin-extensions-atvautoupdate_<version>_all.ipk` in a release are the same file. The first name never changes, so the command above always gets the newest release.
 
-```sh
-scp enigma2-plugin-extensions-atvautoupdate_*_all.ipk root@<box>:/tmp/
-ssh root@<box> 'opkg install /tmp/enigma2-plugin-extensions-atvautoupdate_*_all.ipk && init 4 && sleep 2 && init 3'
-```
-
-The last command restarts the GUI so Enigma2 loads the plugin.
-
-**Set it up:** open **ATV AutoUpdate** in the **Plugin Browser** and switch on **Automatic updates**. The defaults suit most boxes: every day at 03:00, a time window of 3 hours, restart in standby after updates, and a message on the TV if something goes wrong. Save with the green button. If the receiver is usually switched off completely (deep standby) rather than in standby, also switch on **Wake from deep standby for updates**.
+**Set it up:** open **ATV AutoUpdate** in the **Plugin Browser**, switch on **Automatic updates** and save with the green button. The defaults suit most receivers. If yours is usually switched off completely (deep standby), also switch on **Wake from deep standby for updates**.
 
 **Build it yourself** instead: `./build.sh` writes the package to `dist/` (needs `msgfmt` from gettext).
 
@@ -63,32 +192,18 @@ sha256sum -c --ignore-missing SHA256SUMS
 
 Trust the file only if gpg reports a good signature, the fingerprint matches the one above and `sha256sum` says `OK`.
 
-## Look and languages
-
-The settings page is openATV's own setup screen, so it follows the active skin. The plugin speaks English, German and French and follows the receiver's language.
-
-**Your language is missing?** You can translate the plugin without any programming: [this short guide](CONTRIBUTING.md#translate-the-plugin) shows how.
-
-For developers: after changing texts in `src/ATVAutoUpdate/plugin.py` or `setup.xml`, run `po/update-pot.sh` and translate the new entries in `po/<language>.po` (by hand, or with `tools/fill_po.py` and a JSON table). `build.sh` compiles every `.po` file in `po/`.
-
-The log (blue button **More > Show log**) opens with a short overview: one entry per night with the result in color, the new openATV build and the time of the restart. The yellow button switches to the full log, grouped by run with the newest run first. Both use the skin's console layout.
-
-![The log, newest run first](docs/screenshots/log.png)
-
-The icons (100x40 for HD skins, 150x60 for Full HD skins) are drawn by `tools/make_icon.py` (Pillow, DejaVu fonts).
-
-## Files on the box
+## Files on the receiver
 
 | File | Purpose |
 | --- | --- |
 | `/etc/enigma2/atvautoupdate.log` | Log of every run, trimmed to the last 1000 lines |
-| `/etc/enigma2/atvautoupdate.state` | Last run, result and a pending problem message |
+| `/etc/enigma2/atvautoupdate.state` | Last run, result, a pending problem message, the list of its own backups |
 | `/etc/enigma2/atvautoupdate.reboot` | Exists only during the restart after an update |
 | `/etc/enigma2/atvautoupdate.installing` | Exists only while opkg installs; left behind means the update was interrupted |
 
 ## Development
 
-`src/ATVAutoUpdate/schedule.py`, `history.py` and `runner.py` have no Enigma2 imports and are tested locally. `plugin.py` is tested against small stand-ins for the Enigma2 modules it uses (see `tests/test_plugin.py`). The real test is on a receiver.
+`schedule.py`, `history.py`, `runner.py`, `backup.py` and `selfcheck.py` are tested directly. `plugin.py` is tested against small stand-ins for the Enigma2 modules it uses. The real test is on a receiver.
 
 ```sh
 python3 -m pyflakes src tests tools
@@ -97,7 +212,11 @@ shellcheck build.sh po/update-pot.sh
 ./build.sh
 ```
 
-CI runs the same on every push and attaches the `.ipk` to each published release. How to contribute is in [CONTRIBUTING.md](CONTRIBUTING.md).
+After changing texts in `plugin.py` or `setup.xml`, run `po/update-pot.sh` and translate the new entries. The plugin icons are drawn by `tools/make_icon.py`. CI runs the tests on every push and attaches the `.ipk` to each published release. How to contribute is in [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Support
+
+ATV AutoUpdate is free and stays free. If it is useful to you, you can support its development on [GitHub Sponsors](https://github.com/sponsors/DigitGram) or [Liberapay](https://liberapay.com/DigitGram). Donations are voluntary and unlock nothing.
 
 ## License
 
@@ -105,3 +224,5 @@ Copyright (C) 2026 DigitGram. ATV AutoUpdate is free software: you can redistrib
 modify it under the terms of the [GNU General Public License](LICENSE) as published by the
 Free Software Foundation, either version 2 of the License, or (at your option) any later
 version. It comes without any warranty. The icons are part of the project and under the same license.
+
+ATV AutoUpdate is an independent project, not made or endorsed by the openATV team.
