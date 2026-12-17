@@ -10,9 +10,10 @@ Made for a box you set up once, for example at your parents' place, and then for
 
 - Runs on the days and at the time you choose: every day, Monday to Friday, the weekend, or any days you tick yourself.
 - Checks the openATV feed traffic light first and only updates when it is green.
-- Only starts while the receiver is in standby, with no recording or channel-switch timer due soon, nobody streaming and no background jobs. "Soon" is 45 minutes, or twice the longest of the last five updates if that is more, so slow internet lines get more time.
+- Only starts while the receiver is in standby, with no recording, channel-switch, shutdown or restart timer due soon, nobody streaming and no background jobs. "Soon" is 45 minutes, or twice the longest of the last five updates if that is more, so slow internet lines get more time.
 - Follows the rules of openATV's own online update: BusyBox and, depending on the software manager options, also settings files, drivers, softcams, picons, boot logo and spinner are held back. BusyBox is installed during the next restart, as openATV does it. With more than openATV's update limit (200 packages) it installs nothing, because openATV recommends an online flash in that case.
 - If it has to wait, it keeps trying within a time window (1 to 6 hours). It asks the traffic light again every 30 minutes.
+- While it runs, openATV lists it as a background job and asks before you switch the receiver off or reboot it.
 - Restarts the receiver after an update and puts it straight back into standby.
 - Optional: wakes the receiver from deep standby, updates, and switches it off again.
 - Leaves the TV and the AV receiver alone: openATV normally switches them on over HDMI-CEC after every restart, and the plugin skips that for its own restarts and wakeups. When it switches the receiver back to deep standby, it does not switch them off either. When you switch the receiver on yourself, they come on as usual.

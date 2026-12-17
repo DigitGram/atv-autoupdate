@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ATVAutoUpdate\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-17 05:27+0100\n"
+"POT-Creation-Date: 2026-12-17 05:29+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -151,6 +151,9 @@ msgstr ""
 msgid "Image: %s"
 msgstr ""
 
+msgid "Update run"
+msgstr ""
+
 msgid ""
 "ATV AutoUpdate is installed.\n"
 "\n"
@@ -223,9 +226,6 @@ msgid "Updating, please wait..."
 msgstr ""
 
 msgid "Restart the receiver now?"
-msgstr ""
-
-msgid "Update run"
 msgstr ""
 
 msgid "Test run"

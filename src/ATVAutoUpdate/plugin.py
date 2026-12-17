@@ -5,6 +5,7 @@ from os.path import dirname, exists, join
 from shlex import quote
 from sys import maxsize
 from textwrap import wrap
+from types import SimpleNamespace
 from time import localtime, monotonic, strftime, time
 
 from enigma import eActionMap, eStreamServer, eTimer, getDesktop
@@ -18,7 +19,7 @@ from Components.PluginComponent import plugins
 from Components.ScrollLabel import ScrollLabel
 from Components.Sources.StaticText import StaticText
 from Components.SystemInfo import BoxInfo
-from Components.Task import job_manager
+from Components.Task import Job, job_manager
 from Plugins.Plugin import PluginDescriptor
 from Screens.ChoiceBox import ChoiceBox
 from Screens.MessageBox import MessageBox
@@ -319,12 +320,37 @@ def startedByUs():
 		return False
 
 
+class UpdateJob(Job):
+	"""Listed among openATV's background jobs during a run, so that openATV asks before someone switches
+	the box off or reboots it. It only mirrors the run and cannot be cancelled."""
+	progress = 0
+
+	def __init__(self):
+		Job.__init__(self, "ATV AutoUpdate")
+		self.tasks = [SimpleNamespace(name=_("Update run"))]  # openATV's job view shows this name.
+
+	def start(self, callback):
+		self.callback = callback
+		self.status = self.IN_PROGRESS
+
+	def cancel(self):
+		pass
+
+	def done(self):
+		if self.callback:
+			callback, self.callback = self.callback, None
+			callback(self, None, [])
+		elif self in job_manager.active_jobs:  # Still waiting behind another job.
+			job_manager.active_jobs.remove(self)
+
+
 class AutoUpdater:
 	def __init__(self, session):
 		self.session = session
 		self.console = Console()
 		self.busy = False
 		self.runStarted = 0
+		self.job = None
 		self.openSlot = None
 		self.nextTry = 0
 		self.lastBlock = {}
@@ -555,11 +581,17 @@ class AutoUpdater:
 		command = f"python3 {quote(RUNNER)} run --box {quote(boxName())} {runnerOptions()}"
 		if dryRun:
 			command += " --dry-run"
+		else:
+			self.job = UpdateJob()
+			job_manager.AddJob(self.job)
 		self.console.ePopen(command, self.runFinished, (slot, dryRun, callback))
 
 	def runFinished(self, data, retval, extraArgs):
 		slot, dryRun, callback = extraArgs
 		self.busy = False
+		if self.job:
+			self.job.done()
+			self.job = None
 		result = parseResult(data)
 		status = result["status"]
 		if status in SUCCESS:

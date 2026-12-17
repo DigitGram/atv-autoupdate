@@ -97,11 +97,35 @@ class TryQuit:
 	pass
 
 
+class Job:
+	"""The parts of openATV's Components.Task.Job the plugin relies on."""
+	NOT_STARTED, IN_PROGRESS, FINISHED, FAILED = range(4)
+
+	def __init__(self, name):
+		self.name, self.tasks, self.callback, self.status = name, [], None, self.NOT_STARTED
+
+
 class Jobs:
-	pending = []
+	def __init__(self):
+		self.pending = []  # Jobs of openATV or other plugins, set by a test.
+		self.active_job = None
+		self.active_jobs = []
+
+	def AddJob(self, job):
+		self.active_jobs.append(job)
+		self.kick()
+
+	def kick(self):
+		if self.active_job is None and self.active_jobs:
+			self.active_job = self.active_jobs.pop(0)
+			self.active_job.start(self.jobDone)
+
+	def jobDone(self, job, task, problems):
+		self.active_job = None
+		self.kick()
 
 	def getPendingJobs(self):
-		return self.pending
+		return self.pending + ([self.active_job] if self.active_job else []) + self.active_jobs
 
 
 def install_stubs():
@@ -130,7 +154,7 @@ def install_stubs():
 	module("Components.Sources")
 	module("Components.Sources.StaticText", StaticText=object)
 	module("Components.SystemInfo", BoxInfo=types.SimpleNamespace(getItem=lambda key, default=None: {"BoxName": "vuuno4kse", "UpdateLimit": 200, "distro": "openatv", "displaybrand": "Vu+", "displaymodel": "Uno4K SE", "displaydistro": "OpenATV", "imageversion": "7.6.0"}.get(key, default)))
-	module("Components.Task", job_manager=Jobs())
+	module("Components.Task", Job=Job, job_manager=Jobs())
 	module("Plugins")
 	module("Plugins.Plugin", PluginDescriptor=FakeDescriptor)
 	module("Tools")
@@ -223,6 +247,7 @@ class PluginTest(unittest.TestCase):
 		plugin.config.hdmicec.handle_deepstandby_events.value = True
 		plugin.config.hdmicec.control_receiver_wakeup.value = True
 		plugin.receiverWakeup = None
+		plugin.job_manager.__init__()
 		plugin.config.workaround.deeprecord.value = False
 		PLUGIN_LIST.firstRun = True
 		INFOBAR.instance = None
@@ -520,6 +545,21 @@ class PluginTest(unittest.TestCase):
 		Standby.inStandby = object()
 		updater.enforceStandby()
 		self.assertTrue(setting.value)
+
+	def test_a_run_is_listed_as_a_background_job(self):
+		updater = self.make()
+		updater.tick()
+		self.assertEqual([job.name for job in plugin.job_manager.getPendingJobs()], ["ATV AutoUpdate"])
+		updater.console.answer("uptodate", "No updates available")
+		self.assertEqual(plugin.job_manager.getPendingJobs(), [])
+
+		other = Job("Cut a recording")
+		other.start = lambda callback: None
+		plugin.job_manager.AddJob(other)
+		updater.startRun(SLOT, dryRun=False)  # From the menu: it queues behind the other job.
+		self.assertEqual(len(plugin.job_manager.getPendingJobs()), 2)
+		updater.console.answer("uptodate", "No updates available")
+		self.assertEqual(plugin.job_manager.getPendingJobs(), [other])
 
 	def test_box_without_cec(self):
 		Path(plugin.REBOOT_FLAG).write_text("1")
