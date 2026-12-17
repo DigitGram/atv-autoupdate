@@ -19,11 +19,11 @@ Made for a box you set up once, for example at your parents' place, and then for
 - Shows a short message on the TV the next time someone switches the receiver on when an update failed, was interrupted (for example by a power cut) or when there has been no successful update for four weeks. Problems are not reported anywhere else.
 - Test mode: checks everything but installs nothing.
 
-What it does not do: move to a new openATV release (for example 7.5 to 7.6). That needs a new image flash and is out of scope.
+It keeps the installed openATV version up to date and does not move to a new one, for example from 7.6 to 8.0. That still needs a new image, installed by hand.
 
 ## Install
 
-Download `enigma2-plugin-extensions-atvautoupdate_<version>_all.ipk` from the [latest release](https://github.com/DigitGram/atv-autoupdate/releases/latest). There is one package for all receiver models, because it contains no compiled code. It is tested with openATV 7.6.
+Download `enigma2-plugin-extensions-atvautoupdate_<version>_all.ipk` from the [latest release](https://github.com/DigitGram/atv-autoupdate/releases/latest). There is one package for all receiver models, because it contains no compiled code. It is tested with openATV 7.6 and 8.0.1.
 
 **With a USB stick, no terminal needed:**
 

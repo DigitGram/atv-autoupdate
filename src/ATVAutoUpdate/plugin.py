@@ -195,6 +195,7 @@ def aboutText():
 		_("License: %s") % "GPL-2.0-or-later",
 		"",
 		_("Installs openATV online updates automatically on a schedule, only in standby and only when the feed traffic light is green."),
+		_("It stays within the installed openATV version. Moving to a new one, such as 7.6 to 8.0, needs a new image."),
 		"",
 		_("Receiver: %s") % receiver,
 		_("Image: %s") % image,
@@ -557,7 +558,8 @@ class AutoUpdateSetup(Setup):
 		current = self["config"].getCurrent()
 		if current and len(current) > 1 and current[1] is cfg.enabled:
 			# The first item also shows the last run; on the others the help text needs the room.
-			self["description"].setText(f"{self['description'].getText()}\n\n{lastRunText()}".strip())
+			# The result goes first, because the skin cuts off long texts at the bottom.
+			self["description"].setText(f"{lastRunText()}\n\n{self['description'].getText()}".strip())
 
 	def checkNow(self):
 		if updater.busy:
