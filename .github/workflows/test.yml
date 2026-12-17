@@ -24,7 +24,7 @@ jobs:
           ar p "$ipk" control.tar.gz | tar -xzO ./control | grep -qx "Version: $(sed -n 's/^VERSION = "\(.*\)"/\1/p' src/ATVAutoUpdate/plugin.py)"
           ar p "$ipk" control.tar.gz | tar -tz | grep -qx "./postrm"
           ar p "$ipk" data.tar.gz | tar -tz > files.txt
-          for f in __init__.py backup.py history.py plugin.py runner.py schedule.py setup.xml plugin.png plugin_fhd.png locale/de/LC_MESSAGES/ATVAutoUpdate.mo locale/fr/LC_MESSAGES/ATVAutoUpdate.mo; do
+          for f in __init__.py backup.py history.py plugin.py runner.py schedule.py selfcheck.py setup.xml plugin.png plugin_fhd.png locale/de/LC_MESSAGES/ATVAutoUpdate.mo locale/fr/LC_MESSAGES/ATVAutoUpdate.mo; do
             grep -qx "./usr/lib/enigma2/python/Plugins/Extensions/ATVAutoUpdate/$f" files.txt || { echo "missing: $f"; exit 1; }
           done
       - uses: actions/upload-artifact@v4

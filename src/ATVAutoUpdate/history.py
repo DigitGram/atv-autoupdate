@@ -27,6 +27,7 @@ RESULTS = [(re.compile(pattern), code) for pattern, code in (
 )]
 IMAGE = re.compile(r"openatv-version-info \S+ -> (\S+)-(\d{4})(\d\d)(\d\d)")
 DURATION = re.compile(r"The update took (\d+) min (\d+) s")
+PROBLEM = re.compile(r"Self-check problem \((\w+)\): (.*)")
 
 
 def runs(lines):
@@ -56,7 +57,8 @@ def runs(lines):
 
 def summarize(run):
 	"""The result of one run, or None when nothing happened in it."""
-	entry = {"start": run["start"], "test": "test mode" in run["title"], "code": "", "args": [], "image": None, "seconds": None, "restarted": None, "backup": False}
+	entry = {"start": run["start"], "test": "test mode" in run["title"], "code": "", "args": [], "image": None, "seconds": None, "restarted": None, "backup": False, "check": None}
+	problems = []
 	for stamp, text in run["lines"]:
 		for pattern, code in RESULTS:
 			match = pattern.match(text)
@@ -69,16 +71,26 @@ def summarize(run):
 		match = DURATION.match(text)
 		if match:
 			entry["seconds"] = int(match[1]) * 60 + int(match[2])
+		match = PROBLEM.match(text)
+		if match:
+			problems.append([match[1], match[2]])
+		if text.startswith("Self-check after the update:"):
+			entry["check"] = problems
 		if text.startswith("Backup finished"):
 			entry["backup"] = True
 		if text.startswith("Started after the update reboot"):
 			entry["restarted"] = stamp
-	return entry if entry["code"] else None
+	return entry if entry["code"] or entry["check"] is not None else None
 
 
 def overview(lines):
 	"""One entry per night, newest first. Nights without updates in a row become one entry with "since"."""
-	entries = [entry for entry in map(summarize, runs(lines)) if entry]
+	entries = []
+	for entry in map(summarize, runs(lines)):
+		if entry and entry["code"]:
+			entries.append(entry)
+		elif entry and entries:
+			entries[-1]["check"] = entry["check"]  # Checked days later, after a restart by hand.
 	entries = [entry for entry in entries if not entry["test"] or entry is entries[-1]]
 	result = []
 	for entry in entries:

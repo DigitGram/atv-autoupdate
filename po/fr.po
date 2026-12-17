@@ -65,6 +65,29 @@ msgid "red"
 msgstr "rouge"
 
 #, python-format
+msgid "%s no longer runs."
+msgstr "%s ne fonctionne plus."
+
+#, python-format
+msgid "%s is no longer mounted."
+msgstr "%s n'est plus monté."
+
+msgid "The network connection is gone."
+msgstr "La connexion réseau a disparu."
+
+#, python-format
+msgid "Package %s is only half installed."
+msgstr "Le paquet %s n'est installé qu'à moitié."
+
+#, python-format
+msgid "Plugin %s no longer loads."
+msgstr "Le plugin %s ne se charge plus."
+
+#, python-format
+msgid "There is a new crash log: %s"
+msgstr "Il y a un nouveau journal de plantage : %s"
+
+#, python-format
 msgid "Feed traffic light: %s."
 msgstr "Feu du feed : %s."
 
@@ -173,6 +196,14 @@ msgstr ""
 
 #, python-format
 msgid ""
+"After the automatic update something is different:\n"
+"%s"
+msgstr ""
+"Depuis la mise à jour automatique, quelque chose a changé :\n"
+"%s"
+
+#, python-format
+msgid ""
 "The automatic update did not work:\n"
 "%s\n"
 "\n"
@@ -256,6 +287,12 @@ msgstr "Aucune mise à jour depuis %s"
 #, python-format
 msgid "Test run: %s"
 msgstr "Test : %s"
+
+msgid "Self-check:"
+msgstr "Autotest :"
+
+msgid "Self-check: all fine."
+msgstr "Autotest : tout va bien."
 
 #, python-format
 msgid "openATV %(version)s, built on %(date)s"
@@ -368,8 +405,8 @@ msgstr "Si le récepteur est complètement éteint (veille profonde) à l'heure 
 msgid "Show problems on the TV"
 msgstr "Afficher les problèmes sur la TV"
 
-msgid "Shows a short message once, the next time the receiver is switched on, if an update failed, was interrupted or has not worked for four weeks."
-msgstr "Affiche une fois un court message à la prochaine mise en marche si une mise à jour a échoué, a été interrompue ou n'a pas abouti depuis quatre semaines."
+msgid "Shows a short message once, the next time the receiver is switched on, if an update failed, was interrupted, left something broken or has not worked for four weeks."
+msgstr "Affiche une fois un court message, au prochain allumage du récepteur, si une mise à jour a échoué, a été interrompue, a cassé quelque chose ou n'a plus réussi depuis quatre semaines."
 
 msgid "Test mode (install nothing)"
 msgstr "Mode test (ne rien installer)"

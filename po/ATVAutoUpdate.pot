@@ -73,6 +73,29 @@ msgid "red"
 msgstr ""
 
 #, python-format
+msgid "%s no longer runs."
+msgstr ""
+
+#, python-format
+msgid "%s is no longer mounted."
+msgstr ""
+
+msgid "The network connection is gone."
+msgstr ""
+
+#, python-format
+msgid "Package %s is only half installed."
+msgstr ""
+
+#, python-format
+msgid "Plugin %s no longer loads."
+msgstr ""
+
+#, python-format
+msgid "There is a new crash log: %s"
+msgstr ""
+
+#, python-format
 msgid "Feed traffic light: %s."
 msgstr ""
 
@@ -175,6 +198,12 @@ msgstr ""
 
 #, python-format
 msgid ""
+"After the automatic update something is different:\n"
+"%s"
+msgstr ""
+
+#, python-format
+msgid ""
 "The automatic update did not work:\n"
 "%s\n"
 "\n"
@@ -253,6 +282,12 @@ msgstr ""
 
 #, python-format
 msgid "Test run: %s"
+msgstr ""
+
+msgid "Self-check:"
+msgstr ""
+
+msgid "Self-check: all fine."
 msgstr ""
 
 #, python-format
@@ -366,7 +401,7 @@ msgstr ""
 msgid "Show problems on the TV"
 msgstr ""
 
-msgid "Shows a short message once, the next time the receiver is switched on, if an update failed, was interrupted or has not worked for four weeks."
+msgid "Shows a short message once, the next time the receiver is switched on, if an update failed, was interrupted, left something broken or has not worked for four weeks."
 msgstr ""
 
 msgid "Test mode (install nothing)"

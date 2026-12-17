@@ -31,6 +31,7 @@ from . import N_, PluginLanguageDomain, _, ngettext
 from .backup import findDrive, newBackup, prune, writeScript, zips
 from .history import overview, runs
 from .schedule import DAY_PRESETS, current_slot, next_slot
+from .selfcheck import compare, snapshot
 
 VERSION = "0.9.3"
 AUTHOR = "DigitGram"
@@ -50,6 +51,7 @@ WAKE_IDLE_SECONDS = 20 * 60  # Woken from deep standby but nothing due soon: swi
 STALE_SECONDS = 28 * 86400  # No successful run for this long: tell whoever switches the box on.
 CLOCK_VALID = 1704067200  # 2024. An earlier time means the box has not set its clock yet.
 FP_WAKEUP = "/proc/stb/fp/was_timer_wakeup"
+SELFCHECK_DELAY = 5 * 60  # After a start, give services and plugins this long before we look.
 SHUTDOWN_TIMERS = (4, 6, 7, 8)  # openATV's power timers: auto deep standby, deep standby, reboot, restart.
 SUCCESS = ("uptodate", "updated", "available")
 
@@ -88,6 +90,14 @@ REASONS = {
 	"shutdown_timer": N_("A shutdown or restart timer is due soon."),
 }
 LIGHTS = {"green": N_("green"), "yellow": N_("yellow"), "red": N_("red")}
+PROBLEMS = {
+	"service": N_("%s no longer runs."),
+	"mount": N_("%s is no longer mounted."),
+	"network": N_("The network connection is gone."),
+	"package": N_("Package %s is only half installed."),
+	"plugin": N_("Plugin %s no longer loads."),
+	"crash": N_("There is a new crash log: %s"),
+}
 
 
 def log(text):
@@ -137,6 +147,20 @@ def parseResult(data):
 	return {"status": "error", "code": "no_answer", "message": "The update helper gave no answer", "packages": []}
 
 
+def describeProblem(kind, name):
+	"""One finding of the self-check, translated."""
+	text = _(PROBLEMS[kind])
+	return text % name if "%s" in text else text
+
+
+def pluginErrors():
+	return [warning[0] for warning in getattr(plugins, "warnings", [])]
+
+
+def crashFolder():
+	return getattr(getattr(getattr(config, "crash", None), "debug_path", None), "value", "/home/root/logs/")
+
+
 def describe(result):
 	"""Translated text for a result from runner.py or the plugin itself."""
 	code = result.get("code")
@@ -157,6 +181,8 @@ def describe(result):
 		text = ngettext("%d package updated.", "%d packages updated.", args[0]) % args[0]
 	elif code == "low_flash":
 		text = _("Not enough free flash memory (%d MB).") % args[0]
+	elif code == "selfcheck":
+		text = "\n".join(describeProblem(*problem) for problem in args)
 	elif code == "no_backup_drive":
 		text = _("No hard disk or USB stick has room for the backup, so nothing was installed.")
 	elif code == "backup_failed":
@@ -360,6 +386,8 @@ class AutoUpdater:
 		self.job = None
 		self.backupScreen = None
 		self.backupSlot = None  # The night that already has its backup.
+		self.tookSnapshot = False
+		self.checkAt = monotonic() + SELFCHECK_DELAY if loadState().get("selfcheck") else 0
 		self.openSlot = None
 		self.nextTry = 0
 		self.lastBlock = {}
@@ -475,6 +503,8 @@ class AutoUpdater:
 		if self.busy or not exists(RUNNER):  # Removed over SSH, but still in memory until the next GUI restart.
 			return
 		self.showNotice()
+		if self.checkAt and monotonic() >= self.checkAt and not upgradeStillRunning():
+			self.selfCheck()
 		if self.wokeForUpdate and not self.enforcing and not Screens.Standby.inStandby and not Screens.Standby.inTryQuitMainloop:
 			self.wokeForUpdate = False  # Switched on later: the next standby is theirs, not ours.
 			log("Someone switched the receiver on, it stays on.")
@@ -579,7 +609,10 @@ class AutoUpdater:
 		if notice:
 			updateState(notice=None)
 			details = describe(notice) if isinstance(notice, dict) else str(notice)
-			text = _("The automatic update did not work:\n%s\n\nThe receiver keeps working as before.") % details
+			if isinstance(notice, dict) and notice.get("code") == "selfcheck":
+				text = _("After the automatic update something is different:\n%s") % details
+			else:
+				text = _("The automatic update did not work:\n%s\n\nThe receiver keeps working as before.") % details
 			Tools.Notifications.AddPopup(text, MessageBox.TYPE_WARNING, -1, "ATVAutoUpdate")
 
 	# --- Running the helper ---
@@ -587,6 +620,7 @@ class AutoUpdater:
 	def startRun(self, slot, dryRun=None, callback=None):
 		self.busy = True
 		self.runStarted = time()
+		self.tookSnapshot = False
 		dryRun = cfg.dryrun.value if dryRun is None else dryRun
 		if not dryRun:
 			self.addJob()
@@ -598,6 +632,9 @@ class AutoUpdater:
 		self.runHelper("--dry-run", self.runFinished, (slot, dryRun, callback))
 
 	def install(self, slot, callback):
+		self.tookSnapshot = not loadState().get("selfcheck")  # An older one that was not compared yet stays.
+		if self.tookSnapshot:
+			updateState(selfcheck=snapshot(pluginErrors(), int(time())))
 		self.runHelper("", self.runFinished, (slot, False, callback))
 
 	def runHelper(self, mode, finished, extraArgs):
@@ -687,6 +724,8 @@ class AutoUpdater:
 		self.endJob()
 		result = parseResult(data)
 		status = result["status"]
+		if self.tookSnapshot and status != "updated" and result.get("code") != "upgrade_failed":
+			updateState(selfcheck=None)  # Nothing was installed.
 		if status in SUCCESS:
 			updateState(lastSuccess=int(time()))
 		if status == "updated":
@@ -705,6 +744,24 @@ class AutoUpdater:
 				self.tryReboot()
 		if callback:
 			callback(result)
+
+	# --- After the restart ---
+
+	def selfCheck(self):
+		self.checkAt = 0
+		before = loadState().get("selfcheck")
+		if not before:
+			return
+		updateState(selfcheck=None)
+		problems = compare(before, pluginErrors(), crashFolder())
+		for kind, name in problems:
+			log(f"Self-check problem ({kind}): {name}")
+		if not problems:
+			log("Self-check after the update: all fine.")
+			return
+		log(f"Self-check after the update: {len(problems)} problem(s).")
+		if cfg.notice.value:
+			updateState(notice={"code": "selfcheck", "args": problems, "message": "The self-check found problems"})
 
 	# --- Restart and switching off ---
 
@@ -728,6 +785,8 @@ class AutoUpdater:
 			return
 		if not Screens.Standby.inStandby or Screens.Standby.inTryQuitMainloop:
 			return
+		if self.checkAt:
+			return  # The self-check still has to run.
 		if self.blockReason() in ("updating", "recording", "streaming", "jobs"):
 			return  # openATV 7.6 would cut them off. The next tick tries again.
 		self.wokeForUpdate = False
@@ -875,6 +934,9 @@ def overviewText(foreground=0xFFFFFF):
 		if entry["test"]:
 			text = _("Test run: %s") % text
 		details = []
+		checked = []
+		if entry["check"] is not None:
+			checked = [f"{_('Self-check:')} {describeProblem(*problem)}" for problem in entry["check"]] or [_("Self-check: all fine.")]
 		if entry["code"] == "updated":
 			if entry["image"]:
 				details.append(_("openATV %(version)s, built on %(date)s") % {"version": entry["image"][0], "date": entry["image"][1]})
@@ -891,7 +953,7 @@ def overviewText(foreground=0xFFFFFF):
 		lines = wrap(text, OVERVIEW_WIDTH)
 		out.append(f"{color(foreground)}{entry['start'].strftime('%a %d.%m.  %H:%M').ljust(OVERVIEW_INDENT)}{color(COLORS.get(entry['code'], RED))}{lines[0]}")
 		out.extend(" " * OVERVIEW_INDENT + line for line in lines[1:])
-		out.extend(f"{color(foreground)}{' ' * OVERVIEW_INDENT}{line}" for line in details)
+		out.extend(f"{color(foreground)}{' ' * OVERVIEW_INDENT}{line}" for detail in details + checked for line in wrap(detail, OVERVIEW_WIDTH))
 		out.append("")
 	return "\n".join(out).rstrip() or _("No update run yet.")
 

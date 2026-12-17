@@ -226,6 +226,7 @@ class PluginTest(unittest.TestCase):
 		self.addCleanup(mock.patch.stopall)
 		self.now = WED_0310
 		mock.patch.object(plugin, "time", lambda: self.now).start()
+		mock.patch.object(plugin, "snapshot", lambda errors, now: {"time": now, "services": ["oscam"]}).start()  # Not this computer.
 		mock.patch.object(plugin, "monotonic", lambda: self.now).start()
 		plugin.cfg.enabled.value = True
 		plugin.cfg.days.value = "custom"
@@ -970,9 +971,68 @@ class BackupTest(PluginTest):
 		self.assertNotIn("available", text)
 
 
+class SelfCheckTest(PluginTest):
+	"""After an update the box is compared with what worked before."""
+
+	def test_a_snapshot_is_kept_only_when_something_was_installed(self):
+		for status, kept in (("uptodate", False), ("retry", False), ("updated", True)):
+			plugin.updateState(lastSlot=0, selfcheck=None)
+			updater = self.make()
+			updater.tick()
+			self.assertTrue(plugin.loadState()["selfcheck"])  # Taken before the install.
+			updater.console.answer(status)
+			self.assertEqual(bool(plugin.loadState()["selfcheck"]), kept, status)
+
+	def test_checked_a_while_after_the_start(self):
+		plugin.updateState(selfcheck={"time": self.now}, lastSlot=SLOT)
+		updater = self.make()
+		found = [["service", "oscam"], ["plugin", "Extensions/Foo"]]
+		with mock.patch.object(plugin, "compare", lambda before, errors, folder: found):
+			updater.tick()
+			self.assertTrue(plugin.loadState()["selfcheck"])  # Too early, services still start.
+			self.now += plugin.SELFCHECK_DELAY
+			updater.tick()
+		self.assertIsNone(plugin.loadState()["selfcheck"])
+		notice = plugin.loadState()["notice"]
+		self.assertEqual(plugin.describe(notice), "oscam no longer runs.\nPlugin Extensions/Foo no longer loads.")
+		Standby.inStandby = None
+		updater.showNotice()
+		self.assertIn("something is different", POPUPS[0][0])
+
+	def test_all_fine_shows_nothing(self):
+		plugin.updateState(selfcheck={"time": self.now}, lastSlot=SLOT, notice=None)
+		updater = self.make()
+		self.now += plugin.SELFCHECK_DELAY
+		with mock.patch.object(plugin, "compare", lambda before, errors, folder: []):
+			updater.tick()
+		self.assertIsNone(plugin.loadState().get("notice"))
+		self.assertIn("Self-check after the update: all fine.", Path(plugin.LOG_FILE).read_text())
+
+	def test_deep_standby_waits_for_the_check(self):
+		plugin.updateState(selfcheck={"time": self.now})
+		updater = self.make()
+		updater.wokeForUpdate = True
+		updater.backToDeepStandby()
+		self.assertEqual(self.session.opened, [])
+
+	def test_overview_shows_the_check_also_days_later(self):
+		update = ("2026-12-16 03:00:00 --- Update run ---\n"
+			"2026-12-16 03:00:40 Upgrade finished, 2 package(s) updated.\n")
+		Path(plugin.LOG_FILE).write_text(update
+			+ "2026-12-19 18:05:00 Self-check problem (mount): /media/usb\n"
+			+ "2026-12-19 18:05:00 Self-check after the update: 1 problem(s).\n")
+		text = plugin.overviewText()
+		self.assertIn("2 packages updated.", text)
+		self.assertIn("Self-check: /media/usb is no longer mounted.", text)
+		self.assertNotIn("19.12.", text)
+		Path(plugin.LOG_FILE).write_text(update + "2026-12-16 03:06:00 Self-check after the update: all fine.\n")
+		self.assertIn("Self-check: all fine.", plugin.overviewText())
+
+
 # unittest would run every inherited test a second time.
 for name in [name for name in vars(PluginTest) if name.startswith("test_")]:
 	setattr(BackupTest, name, None)
+	setattr(SelfCheckTest, name, None)
 
 
 class RealLogTest(RunnerBase):
