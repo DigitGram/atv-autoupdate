@@ -1,6 +1,6 @@
 <setupxml>
 	<setup key="ATVAutoUpdate" title="ATV AutoUpdate">
-		<item level="0" text="Automatic updates" description="Installs updates in standby when the feed traffic light is green. You still have to flash new versions such as 8.0 yourself.">config.plugins.atvautoupdate.enabled</item>
+		<item level="0" text="Automatic updates" description="Installs updates in standby when the feed traffic light is green. You still have to flash version jumps, such as 7.6 to 8.0, yourself.">config.plugins.atvautoupdate.enabled</item>
 		<item level="0" text="Days" description="On which days updates are installed. With 'Choose days' you tick each day yourself." conditional="config.plugins.atvautoupdate.enabled.value">config.plugins.atvautoupdate.days</item>
 		<item level="0" text="Monday" description="Install updates on this day." conditional="config.plugins.atvautoupdate.enabled.value and config.plugins.atvautoupdate.days.value == 'custom'">config.plugins.atvautoupdate.mon</item>
 		<item level="0" text="Tuesday" description="Install updates on this day." conditional="config.plugins.atvautoupdate.enabled.value and config.plugins.atvautoupdate.days.value == 'custom'">config.plugins.atvautoupdate.tue</item>

@@ -19,7 +19,7 @@ Made for a box you set up once, for example at your parents' place, and then for
 - Shows a short message on the TV the next time someone switches the receiver on when an update failed, was interrupted (for example by a power cut) or when there has been no successful update for four weeks. Problems are not reported anywhere else.
 - Test mode: checks everything but installs nothing.
 
-It keeps the installed openATV version up to date and does not move to a new one, for example from 7.6 to 8.0. You still have to flash a new version yourself.
+It keeps the installed openATV version up to date. You still have to flash version jumps, such as 7.6 to 8.0, yourself.
 
 ## Install
 

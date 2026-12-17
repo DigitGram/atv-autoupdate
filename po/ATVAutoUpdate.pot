@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ATVAutoUpdate\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-17 04:29+0100\n"
+"POT-Creation-Date: 2026-12-17 04:37+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -131,7 +131,7 @@ msgstr ""
 msgid "Installs openATV online updates automatically on a schedule, only in standby and only when the feed traffic light is green."
 msgstr ""
 
-msgid "It stays within the installed openATV version. You still have to flash a new version, such as 8.0 after 7.6, yourself."
+msgid "It stays within the installed openATV version. You still have to flash version jumps, such as 7.6 to 8.0, yourself."
 msgstr ""
 
 #, python-format
@@ -262,7 +262,7 @@ msgstr ""
 msgid "Automatic updates"
 msgstr ""
 
-msgid "Installs updates in standby when the feed traffic light is green. You still have to flash new versions such as 8.0 yourself."
+msgid "Installs updates in standby when the feed traffic light is green. You still have to flash version jumps, such as 7.6 to 8.0, yourself."
 msgstr ""
 
 msgid "Days"
