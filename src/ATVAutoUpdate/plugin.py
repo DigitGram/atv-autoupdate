@@ -12,7 +12,7 @@ from enigma import eActionMap, eStreamServer, eTimer, getDesktop
 import Screens.Standby
 import Tools.Notifications
 from Components.ActionMap import ActionMap
-from Components.config import ConfigClock, ConfigSelection, ConfigSubsection, ConfigYesNo, config
+from Components.config import ConfigClock, ConfigSelection, ConfigSubsection, ConfigYesNo, config, configfile
 from Components.Console import Console
 from Components.PluginComponent import plugins
 from Components.ScrollLabel import ScrollLabel
@@ -326,6 +326,10 @@ class AutoUpdater:
 			skipCec(True)  # The TV was left alone, so do not switch it off either: someone may watch another input.
 			self.session.open(Standby)
 
+	def stop(self):
+		for timer in (self.timer, self.enforceTimer, self.questionTimer):
+			timer.stop()
+
 	# --- After an installation ---
 
 	def offerSetup(self):
@@ -359,7 +363,7 @@ class AutoUpdater:
 	# --- Schedule ---
 
 	def tick(self):
-		if self.busy:
+		if self.busy or not exists(RUNNER):  # Removed over SSH, but still in memory until the next GUI restart.
 			return
 		self.showNotice()
 		if self.rebootPending:
@@ -754,6 +758,20 @@ def afterInstall():
 		updater.offerRestart()
 
 
+def autoStart(reason, **kwargs):
+	"""openATV calls this with reason 1 when the plugin was removed and when the GUI ends."""
+	global updater
+	if reason == 1 and not exists(RUNNER):
+		# The postrm script deletes our lines from the settings file, but a running GUI writes them back.
+		for setting in cfg.dict().values():
+			setting.value = setting.default
+			setting.save()
+		configfile.save()
+		if updater:
+			updater.stop()
+			updater = None
+
+
 def openSetup(session, **kwargs):
 	sessionStart(0, session)  # Does nothing when the updater already runs.
 	session.open(AutoUpdateSetup)
@@ -765,6 +783,7 @@ def Plugins(**kwargs):
 	elif startedByUs():
 		skipCec(True)  # Here and not in sessionStart: Navigation switches the TV on before that.
 	return [
+		PluginDescriptor(where=PluginDescriptor.WHERE_AUTOSTART, fnc=autoStart),
 		PluginDescriptor(where=PluginDescriptor.WHERE_SESSIONSTART, fnc=sessionStart, wakeupfnc=wakeupTime),
 		PluginDescriptor(name="ATV AutoUpdate", description=_("Automatic online updates on a schedule"), where=PluginDescriptor.WHERE_PLUGINMENU, icon=iconName(), fnc=openSetup),
 	]

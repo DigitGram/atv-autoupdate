@@ -44,6 +44,8 @@ The last command restarts the GUI so Enigma2 loads the plugin.
 
 **Build it yourself** instead: `./build.sh` writes the package to `dist/` (needs `msgfmt` from gettext).
 
+**Remove it** in the Plugin Browser or with `opkg remove enigma2-plugin-extensions-atvautoupdate`. This also deletes its settings, log and status file. An update of the plugin keeps them.
+
 ### Verify the download
 
 Every release has a file `SHA256SUMS` with the checksum of the `.ipk`, and `SHA256SUMS.asc`, its GPG signature. The key

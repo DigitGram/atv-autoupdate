@@ -69,17 +69,21 @@ INFOBAR = types.SimpleNamespace(instance=None)
 
 class Value:
 	def __init__(self, default=None, choices=None, **kwargs):
-		self.value = default
+		self.value = self.default = default
+
+	def save(self):
+		pass
 
 
 class Clock(Value):
 	def __init__(self, default):
 		t = localtime(default)
-		self.value = [t.tm_hour, t.tm_min]
+		self.value = self.default = [t.tm_hour, t.tm_min]
 
 
 class Section:
-	pass
+	def dict(self):
+		return self.__dict__
 
 
 class StandbyScreen:
@@ -112,7 +116,7 @@ def install_stubs():
 	module("Screens.Setup", Setup=type("Setup", (), {}))
 	module("Components")
 	module("Components.ActionMap", ActionMap=object)
-	module("Components.config", ConfigClock=Clock, ConfigSelection=Value, ConfigSubsection=Section, ConfigYesNo=Value, config=config, getConfigListEntry=lambda *a: a)
+	module("Components.config", ConfigClock=Clock, ConfigSelection=Value, ConfigSubsection=Section, ConfigYesNo=Value, config=config, configfile=mock.Mock(), getConfigListEntry=lambda *a: a)
 	module("Components.ConfigList", ConfigListScreen=type("ConfigListScreen", (), {}))
 	module("Components.Console", Console=FakeConsole)
 	module("Components.HdmiCec", hdmi_cec=types.SimpleNamespace(instance=CEC))
@@ -131,6 +135,7 @@ def install_stubs():
 
 
 class FakeDescriptor:
+	WHERE_AUTOSTART = 6
 	WHERE_SESSIONSTART = 8
 	WHERE_PLUGINMENU = 3
 
@@ -417,7 +422,7 @@ class PluginTest(unittest.TestCase):
 	def test_box_without_cec(self):
 		Path(plugin.REBOOT_FLAG).write_text("1")
 		with mock.patch.dict(sys.modules, {"Components.HdmiCec": None}):
-			self.assertEqual(len(plugin.Plugins()), 2)
+			self.assertEqual(len(plugin.Plugins()), 3)
 
 	def test_wakeup_off_returns_minus_one(self):
 		self.assertEqual(plugin.wakeupTime(), -1)
@@ -657,6 +662,33 @@ class PluginTest(unittest.TestCase):
 	def test_installed_version_is_read_from_disk(self):
 		self.assertEqual(plugin.installedVersion(), plugin.VERSION)
 
+	def test_removing_the_plugin_forgets_its_settings(self):
+		plugin.updater = updater = self.make()
+		plugin.cfg.time.value = [4, 30]
+		plugin.configfile.reset_mock()
+		plugin.autoStart(0)
+		plugin.autoStart(1)  # The GUI ends or the plugin was updated: still installed.
+		self.assertTrue(plugin.cfg.enabled.value)
+		plugin.configfile.save.assert_not_called()
+		with mock.patch.object(plugin, "RUNNER", "/nonexistent/runner.py"):
+			plugin.autoStart(1)
+		self.assertFalse(plugin.cfg.enabled.value)
+		self.assertEqual(plugin.cfg.time.value, [3, 0])
+		plugin.configfile.save.assert_called_once()
+		self.assertFalse(updater.timer.running)
+		# Installed again without a GUI restart: starts over and offers the settings.
+		PLUGIN_LIST.firstRun = False
+		Standby.inStandby = None
+		INFOBAR.instance = types.SimpleNamespace(session=Session())
+		plugin.Plugins()
+		plugin.updater.questionTimer.fire()
+		self.assertIn("is installed", INFOBAR.instance.session.asked[0][1])
+
+	def test_removed_plugin_stops_updating(self):
+		updater = self.make()
+		with mock.patch.object(plugin, "RUNNER", "/nonexistent/runner.py"):
+			updater.tick()
+		self.assertEqual(updater.console.calls, [])
 
 	def test_icon_follows_skin_resolution(self):
 		global DESKTOP_WIDTH

@@ -37,6 +37,10 @@ cat > "$WORK/control/postrm" <<'SCRIPT'
 DIR=/usr/lib/enigma2/python/Plugins/Extensions/ATVAutoUpdate
 rm -rf "$DIR"/*.pyc "$DIR/__pycache__"
 rmdir "$DIR" 2>/dev/null
+if [ "$1" = remove ]; then  # Not on an upgrade, where opkg passes "upgrade <version>".
+	rm -f /etc/enigma2/atvautoupdate.*
+	sed -i '/^config\.plugins\.atvautoupdate\./d' /etc/enigma2/settings
+fi
 exit 0
 SCRIPT
 chmod 755 "$WORK/control/postrm"
