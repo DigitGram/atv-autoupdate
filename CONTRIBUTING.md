@@ -4,8 +4,35 @@ Thanks for wanting to help. Bug reports, ideas, translations and code are all we
 
 - **Found a bug or have an idea?** Open an issue with one of the templates. Please search the existing issues first.
 - **A question, or something that is not a bug?** Start a discussion.
-- **Translations:** use the "Translation fix" issue template, or send the changed `po/*.po` file. French is an AI-drafted first version, so corrections from native speakers are especially welcome. How to add or update a language is in the README under "Look and languages".
+- **Translations:** no programming needed, see [Translate the plugin](#translate-the-plugin) below.
 - **Code:** please open an issue before a big change, so we agree on the direction first. Small fixes can go straight to a pull request.
+
+## Translate the plugin
+
+There are about 90 short texts. You need the free program [Poedit](https://poedit.net) (Windows, macOS, Linux) and no knowledge of programming or Git.
+
+**A new language**
+
+1. Open the [template](https://raw.githubusercontent.com/DigitGram/atv-autoupdate/main/po/ATVAutoUpdate.pot) in your browser and save it as `ATVAutoUpdate.pot`.
+2. Open the file in Poedit, choose **Create new translation** and pick your language.
+3. Translate the texts and save.
+4. Put the `.po` file into a `.zip` file and attach it to a [new translation issue](https://github.com/DigitGram/atv-autoupdate/issues/new?template=translation.yml). If you know Git, you can send a pull request with the file as `po/<language>.po` instead.
+
+**Correct or complete a language**
+
+For a single text, the translation issue is enough. For more, save the file from the [`po` folder](https://github.com/DigitGram/atv-autoupdate/tree/main/po) (`de.po`, `fr.po`), change it in Poedit and send it the same way. French is an AI-drafted first version, so corrections from native speakers are especially welcome.
+
+**Good to know**
+
+- Keep placeholders such as `%s`, `%d` or `%(time)s` exactly as they are. The plugin fills in a number, a time or a name there. You may move them within the sentence.
+- The "feed traffic light" is openATV's status for online updates: green means that updating is safe at the moment.
+- Keep the texts short. The help texts on the settings page have room for about 200 characters.
+- You don't have to finish everything. Texts without a translation appear in English.
+- Poedit writes the name and email address from its settings into the file, and the file becomes public. Change them there first if you don't want that.
+
+**Try it on your receiver (optional)**
+
+When you save, Poedit also creates a `.mo` file. Copy it to the receiver as `/usr/lib/enigma2/python/Plugins/Extensions/ATVAutoUpdate/locale/<language>/LC_MESSAGES/ATVAutoUpdate.mo` (for example `it` for Italian) and restart the GUI.
 
 ## Before you send a pull request
 

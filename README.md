@@ -66,7 +66,9 @@ Trust the file only if gpg reports a good signature, the fingerprint matches the
 
 The settings page is openATV's own setup screen, so it follows the active skin. The plugin speaks English, German and French and follows the receiver's language.
 
-To change texts or add a language, edit `src/ATVAutoUpdate/plugin.py` or `setup.xml`, run `po/update-pot.sh` and translate the new entries in `po/<language>.po` (by hand, or with `tools/fill_po.py` and a JSON table). `build.sh` compiles them.
+**Your language is missing?** You can translate the plugin without any programming: [this short guide](CONTRIBUTING.md#translate-the-plugin) shows how.
+
+For developers: after changing texts in `src/ATVAutoUpdate/plugin.py` or `setup.xml`, run `po/update-pot.sh` and translate the new entries in `po/<language>.po` (by hand, or with `tools/fill_po.py` and a JSON table). `build.sh` compiles every `.po` file in `po/`.
 
 The log (blue button **More > Show log**) opens with a short overview: one entry per night with the result in color, the new openATV build and the time of the restart. The yellow button switches to the full log, grouped by run with the newest run first. Both use the skin's console layout.
 

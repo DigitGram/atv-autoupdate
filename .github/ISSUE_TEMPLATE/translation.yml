@@ -1,41 +1,38 @@
-name: Translation fix
-description: A wrong or awkward translation, or a new language
+name: Translation
+description: A new language, or a wrong or awkward text
 body:
 - type: markdown
   attributes:
-    value: German is maintained by the author. French is a first draft made with an AI assistant and not yet reviewed by a
-      native speaker, so corrections are very welcome. A pull request on the `.po` file in `po/` is the fastest way, but an
-      issue works too.
+    value: |
+      **New language or many changes:** pick the language and attach your `.po` file in a `.zip` below. [How to translate the plugin](https://github.com/DigitGram/atv-autoupdate/blob/main/CONTRIBUTING.md#translate-the-plugin) explains it step by step, no programming needed.
+
+      **A single text:** tell us what it says now and what it should say.
+
+      German is maintained by the author. French is an AI-drafted first version that no native speaker has reviewed yet, so corrections are very welcome.
 - type: dropdown
   id: lang
   attributes:
     label: Language
     options:
+    - A new language
     - Deutsch
     - Français
-    - English (source strings)
-    - A new language
-  validations:
-    required: true
-- type: input
-  id: where
-  attributes:
-    label: Where is the text?
-    description: The screen or setting, and the English text next to it.
+    - English (source texts)
   validations:
     required: true
 - type: textarea
-  id: now
+  id: file
   attributes:
-    label: What does it say now?
+    label: Your translation file
+    description: Drag the `.zip` file with your `.po` file into this box. For a new language, please also write which one it is.
 - type: textarea
-  id: better
+  id: text
   attributes:
-    label: What should it say?
-  validations:
-    required: true
+    label: Or a single text
+    description: Where is it, what does it say now, and what should it say?
 - type: input
   id: version
   attributes:
     label: ATV AutoUpdate version (optional)
+    description: In the plugin under More > About.
     placeholder: ATV AutoUpdate 1.0.0
