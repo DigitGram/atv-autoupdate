@@ -63,6 +63,8 @@ POPUPS = []
 DESKTOP_WIDTH = 1280
 STREAM_SERVER = StreamServer()
 CEC = types.SimpleNamespace(tv_skip_messages=False)
+PLUGIN_LIST = types.SimpleNamespace(firstRun=True)
+INFOBAR = types.SimpleNamespace(instance=None)
 
 
 class Value:
@@ -102,9 +104,10 @@ def install_stubs():
 	config.plugins = Section()
 	config.misc = types.SimpleNamespace(nextWakeup=types.SimpleNamespace(value="0,-1,-1,0,0,-1,0"))
 	module("Screens")
-	module("Screens.Standby", inStandby=None, inTryQuitMainloop=False, QUIT_SHUTDOWN=1, QUIT_REBOOT=2, Standby=StandbyScreen, TryQuitMainloop=TryQuit)
+	module("Screens.Standby", inStandby=None, inTryQuitMainloop=False, QUIT_SHUTDOWN=1, QUIT_REBOOT=2, QUIT_RESTART=3, Standby=StandbyScreen, TryQuitMainloop=TryQuit)
 	module("Screens.ChoiceBox", ChoiceBox=object)
-	module("Screens.MessageBox", MessageBox=types.SimpleNamespace(TYPE_WARNING=2))
+	module("Screens.MessageBox", MessageBox=types.SimpleNamespace(TYPE_WARNING=2, TYPE_YESNO=1))
+	module("Screens.InfoBar", InfoBar=INFOBAR)
 	module("Screens.Screen", Screen=type("Screen", (), {}))
 	module("Screens.Setup", Setup=type("Setup", (), {}))
 	module("Components")
@@ -114,6 +117,7 @@ def install_stubs():
 	module("Components.Console", Console=FakeConsole)
 	module("Components.HdmiCec", hdmi_cec=types.SimpleNamespace(instance=CEC))
 	module("Components.Label", Label=object)
+	module("Components.PluginComponent", plugins=PLUGIN_LIST)
 	module("Components.ScrollLabel", ScrollLabel=object)
 	module("Components.Sources")
 	module("Components.Sources.StaticText", StaticText=object)
@@ -161,6 +165,7 @@ SLOT = datetime(2026, 12, 16, 3, 0).timestamp()
 class Session:
 	def __init__(self, wakeuptyp=0, timertime=-1):
 		self.opened = []
+		self.asked = []
 		self.in_exec = True
 		self.current_dialog = types.SimpleNamespace(ALLOW_SUSPEND=True)
 		self.nav = types.SimpleNamespace(
@@ -173,6 +178,9 @@ class Session:
 
 	def open(self, screen, *args, **kwargs):
 		self.opened.append((screen, kwargs.get("retvalue")))
+
+	def openWithCallback(self, callback, screen, text, kind):
+		self.asked.append((callback, text))
 
 
 class PluginTest(unittest.TestCase):
@@ -199,6 +207,9 @@ class PluginTest(unittest.TestCase):
 		ACTION_MAP.bound.clear()
 		STREAM_SERVER.clients = []
 		CEC.tv_skip_messages = False
+		PLUGIN_LIST.firstRun = True
+		INFOBAR.instance = None
+		plugin.updater = None
 		plugin.config.misc.nextWakeup.value = "0,-1,-1,0,0,-1,0"
 
 	def make(self, session=None):
@@ -605,6 +616,46 @@ class PluginTest(unittest.TestCase):
 		for line in ("opkg upgrade failed (exit 124).", "Only 12 MB free in flash, need 30 MB.", "Unexpected error: OSError()", "The last update was interrupted.", "250 updates are more than openATV's limit of 200. openATV"):
 			self.assertIn("red:", self.overview(f"2026-12-16 03:00:10 {line}\n")[0])
 		self.assertEqual(self.overview("garbage\n"), ["No update run yet."])
+
+	def test_fresh_install_starts_without_a_restart(self):
+		PLUGIN_LIST.firstRun = False
+		INFOBAR.instance = types.SimpleNamespace(session=Session())
+		session = INFOBAR.instance.session
+		plugin.cfg.enabled.value = False
+		Standby.inStandby = None
+		plugin.Plugins()
+		self.assertIsNotNone(plugin.updater)
+		session.in_exec = False
+		plugin.updater.questionTimer.fire()
+		self.assertEqual(session.asked, [])  # Waits until the screen of the installer is ready.
+		session.in_exec = True
+		plugin.updater.questionTimer.fire()
+		self.assertFalse(plugin.updater.questionTimer.running)
+		callback, text = session.asked.pop()
+		self.assertIn("is installed", text)
+		callback(False)
+		self.assertEqual(session.opened, [])
+		callback(True)
+		self.assertEqual(session.opened, [(plugin.AutoUpdateSetup, None)])
+
+	def test_update_of_the_plugin_asks_for_a_restart_once(self):
+		Standby.inStandby = None
+		plugin.updater = self.make()
+		PLUGIN_LIST.firstRun = False
+		plugin.Plugins()  # Another plugin was installed.
+		self.assertFalse(plugin.updater.questionTimer.running)
+		with mock.patch.object(plugin, "installedVersion", lambda: "9.9"):
+			plugin.Plugins()
+			plugin.updater.questionTimer.fire()
+			callback, text = self.session.asked.pop()
+			self.assertIn("9.9", text)
+			callback(True)
+			self.assertEqual(self.session.opened, [(TryQuit, 3)])
+			plugin.Plugins()
+			self.assertFalse(plugin.updater.questionTimer.running)
+
+	def test_installed_version_is_read_from_disk(self):
+		self.assertEqual(plugin.installedVersion(), plugin.VERSION)
 
 
 	def test_icon_follows_skin_resolution(self):

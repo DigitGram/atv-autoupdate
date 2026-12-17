@@ -139,6 +139,19 @@ msgstr ""
 msgid "Image: %s"
 msgstr ""
 
+msgid ""
+"ATV AutoUpdate is installed.\n"
+"\n"
+"Automatic updates stay off until you switch them on. Open the settings now?"
+msgstr ""
+
+#, python-format
+msgid ""
+"ATV AutoUpdate was updated to version %s.\n"
+"\n"
+"The new version runs after a GUI restart. Restart the GUI now?"
+msgstr ""
+
 #, python-format
 msgid ""
 "The automatic update did not work:\n"

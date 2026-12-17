@@ -14,6 +14,7 @@ import Tools.Notifications
 from Components.ActionMap import ActionMap
 from Components.config import ConfigClock, ConfigSelection, ConfigSubsection, ConfigYesNo, config
 from Components.Console import Console
+from Components.PluginComponent import plugins
 from Components.ScrollLabel import ScrollLabel
 from Components.Sources.StaticText import StaticText
 from Components.SystemInfo import BoxInfo
@@ -23,7 +24,7 @@ from Screens.ChoiceBox import ChoiceBox
 from Screens.MessageBox import MessageBox
 from Screens.Screen import Screen
 from Screens.Setup import Setup
-from Screens.Standby import QUIT_REBOOT, QUIT_SHUTDOWN, Standby, TryQuitMainloop
+from Screens.Standby import QUIT_REBOOT, QUIT_RESTART, QUIT_SHUTDOWN, Standby, TryQuitMainloop
 
 from . import N_, PluginLanguageDomain, _, ngettext
 from .history import overview, runs
@@ -265,6 +266,10 @@ class AutoUpdater:
 		self.enforceUntil = 0
 		self.enforceTimer = eTimer()
 		self.enforceTimer.callback.append(self.enforceStandby)
+		self.offeredVersion = VERSION
+		self.question = None
+		self.questionTimer = eTimer()
+		self.questionTimer.callback.append(self.askQuestion)
 		self.timer = eTimer()
 		self.timer.callback.append(self.tick)
 		self.bootCheck()
@@ -320,6 +325,36 @@ class AutoUpdater:
 		if not Screens.Standby.inStandby and not Screens.Standby.inTryQuitMainloop and self.session.in_exec and dialog and dialog.ALLOW_SUSPEND:
 			skipCec(True)  # The TV was left alone, so do not switch it off either: someone may watch another input.
 			self.session.open(Standby)
+
+	# --- After an installation ---
+
+	def offerSetup(self):
+		if not cfg.enabled.value:
+			self.ask(_("ATV AutoUpdate is installed.\n\nAutomatic updates stay off until you switch them on. Open the settings now?"), self.openSettings)
+
+	def offerRestart(self):
+		version = installedVersion()
+		if version != self.offeredVersion:
+			self.offeredVersion = version  # Ask once per version, not after every change of the plugin list.
+			self.ask(_("ATV AutoUpdate was updated to version %s.\n\nThe new version runs after a GUI restart. Restart the GUI now?") % version, self.restartGui)
+
+	def ask(self, text, callback):
+		self.question = (text, callback)
+		self.questionTimer.start(1000, False)
+
+	def askQuestion(self):
+		if self.session.in_exec and not Screens.Standby.inStandby and not Screens.Standby.inTryQuitMainloop:
+			self.questionTimer.stop()
+			text, callback = self.question
+			self.session.openWithCallback(callback, MessageBox, text, MessageBox.TYPE_YESNO)
+
+	def openSettings(self, answer):
+		if answer:
+			self.session.open(AutoUpdateSetup)
+
+	def restartGui(self, answer):
+		if answer:
+			self.session.open(TryQuitMainloop, retvalue=QUIT_RESTART)
 
 	# --- Schedule ---
 
@@ -700,12 +735,34 @@ def wakeupTime():
 	return int(slot)
 
 
+def installedVersion():
+	"""The version on disk. After an update it is newer than VERSION until the GUI restarts."""
+	try:
+		with open(join(dirname(__file__), "plugin.py")) as fd:
+			return next((line.split('"')[1] for line in fd if line.startswith("VERSION = ")), VERSION)
+	except OSError:
+		return VERSION
+
+
+def afterInstall():
+	"""openATV rereads the plugin list after an installation, but does not call sessionStart then."""
+	from Screens.InfoBar import InfoBar
+	if updater is None and InfoBar.instance:
+		sessionStart(0, InfoBar.instance.session)
+		updater.offerSetup()
+	if updater:
+		updater.offerRestart()
+
+
 def openSetup(session, **kwargs):
+	sessionStart(0, session)  # Does nothing when the updater already runs.
 	session.open(AutoUpdateSetup)
 
 
 def Plugins(**kwargs):
-	if startedByUs():
+	if not plugins.firstRun:
+		afterInstall()
+	elif startedByUs():
 		skipCec(True)  # Here and not in sessionStart: Navigation switches the TV on before that.
 	return [
 		PluginDescriptor(where=PluginDescriptor.WHERE_SESSIONSTART, fnc=sessionStart, wakeupfnc=wakeupTime),

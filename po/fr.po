@@ -131,6 +131,19 @@ msgstr "Récepteur : %s"
 msgid "Image: %s"
 msgstr "Image : %s"
 
+msgid ""
+"ATV AutoUpdate is installed.\n"
+"\n"
+"Automatic updates stay off until you switch them on. Open the settings now?"
+msgstr "ATV AutoUpdate est installé.\n\nLes mises à jour automatiques restent désactivées jusqu'à ce que vous les activiez. Ouvrir les réglages maintenant ?"
+
+#, python-format
+msgid ""
+"ATV AutoUpdate was updated to version %s.\n"
+"\n"
+"The new version runs after a GUI restart. Restart the GUI now?"
+msgstr "ATV AutoUpdate a été mis à jour vers la version %s.\n\nLa nouvelle version ne fonctionne qu'après un redémarrage de l'interface. Redémarrer l'interface maintenant ?"
+
 #, python-format
 msgid ""
 "The automatic update did not work:\n"

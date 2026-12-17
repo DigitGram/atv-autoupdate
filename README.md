@@ -29,7 +29,7 @@ Download `enigma2-plugin-extensions-atvautoupdate_<version>_all.ipk` from the [l
 
 1. Copy the `.ipk` file onto a USB stick and plug it into the receiver.
 2. Open **File Commander** in the **Plugin Browser**, go to the USB stick, select the `.ipk` file, press **OK** and choose to install the package.
-3. Restart the GUI: **Main menu > Standby / Restart > Restart GUI**.
+3. The plugin starts right away and asks whether to open its settings. No restart is needed. After an update of the plugin it asks to restart the GUI instead.
 
 **Over SSH:**
 
