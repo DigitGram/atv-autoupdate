@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ATVAutoUpdate\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-17 05:25+0100\n"
+"POT-Creation-Date: 2026-12-17 05:26+0100\n"
 "Language: fr\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -48,6 +48,9 @@ msgstr "Quelqu'un regarde un flux depuis le récepteur."
 
 msgid "Background jobs are running."
 msgstr "Des tâches sont en cours en arrière-plan."
+
+msgid "A shutdown or restart timer is due soon."
+msgstr "Une minuterie d'arrêt ou de redémarrage est imminente."
 
 msgid "green"
 msgstr "vert"

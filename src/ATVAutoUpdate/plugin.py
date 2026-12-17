@@ -46,6 +46,9 @@ KEEP_DURATIONS = 5  # ... or within twice the longest of the last real updates (
 ENFORCE_SECONDS = 180  # After our own reboot or wakeup, keep the box in standby this long.
 WAKE_IDLE_SECONDS = 20 * 60  # Woken from deep standby but nothing due soon: switch off again.
 STALE_SECONDS = 28 * 86400  # No successful run for this long: tell whoever switches the box on.
+CLOCK_VALID = 1704067200  # 2024. An earlier time means the box has not set its clock yet.
+FP_WAKEUP = "/proc/stb/fp/was_timer_wakeup"
+SHUTDOWN_TIMERS = (4, 6, 7, 8)  # openATV's power timers: auto deep standby, deep standby, reboot, restart.
 SUCCESS = ("uptodate", "updated", "available")
 
 config.plugins.atvautoupdate = ConfigSubsection()
@@ -77,6 +80,7 @@ REASONS = {
 	"zap_soon": N_("A timer switches channels soon."),
 	"streaming": N_("Someone is streaming from the receiver."),
 	"jobs": N_("Background jobs are running."),
+	"shutdown_timer": N_("A shutdown or restart timer is due soon."),
 }
 LIGHTS = {"green": N_("green"), "yellow": N_("yellow"), "red": N_("red")}
 
@@ -237,9 +241,40 @@ def skipCec(skip):
 		print(f"[ATVAutoUpdate] HDMI-CEC not available: {err}")
 
 
+def timerWakeup():
+	"""Whether a timer woke the box, as the front panel reports it. None when the box cannot tell."""
+	if getattr(getattr(getattr(config, "workaround", None), "deeprecord", None), "value", False):
+		return None  # openATV's setting for boxes whose driver does not report it.
+	try:
+		from Tools import StbHardware
+		known = StbHardware.wasTimerWakeup  # Set once openATV has read it, which clears it on the hardware.
+		if known is not None:
+			return bool(known)
+		with open(FP_WAKEUP) as fd:  # Read it ourselves, so that openATV still finds it.
+			return int(fd.read().strip()) != 0
+	except (AttributeError, ImportError, OSError, ValueError):
+		return None
+
+
 def isOurWakeup(wakeupType, timerTime):
 	planned = loadState().get("plannedWakeup", 0)
-	return cfg.enabled.value and cfg.wakeup.value and planned > 0 and wakeupType == 3 and abs(timerTime - planned) < 600 and -1800 < time() - planned < 600
+	if not (cfg.enabled.value and cfg.wakeup.value and planned > 0 and wakeupType == 3 and abs(timerTime - planned) < 600):
+		return False
+	byTimer = timerWakeup()
+	if byTimer is False:
+		return False  # Switched on by hand, even if that was close to the start time.
+	if time() < CLOCK_VALID:
+		return byTimer is True
+	return -1800 < time() - planned < 600
+
+
+def silenceDeepStandby():
+	"""Keeps openATV from switching the TV and the AV receiver off when we go back to deep standby:
+	someone may watch another input. The setting is not saved, so it holds until Enigma2 ends."""
+	try:
+		config.hdmicec.handle_deepstandby_events.value = False
+	except AttributeError:  # No HDMI-CEC on this box.
+		pass
 
 
 def startedByUs():
@@ -439,6 +474,10 @@ class AutoUpdater:
 			return "streaming"
 		if job_manager.getPendingJobs():
 			return "jobs"
+		# These switch the box off or restart it even while opkg is installing.
+		for timer in getattr(getattr(nav, "Scheduler", None), "timer_list", []):
+			if not timer.disabled and timer.timerType in SHUTDOWN_TIMERS and 0 < timer.begin - time() < margin:
+				return "shutdown_timer"
 		return ""
 
 	def giveUp(self, slot):
@@ -521,8 +560,11 @@ class AutoUpdater:
 			return
 		if not Screens.Standby.inStandby or Screens.Standby.inTryQuitMainloop:
 			return
+		if self.blockReason() in ("recording", "streaming", "jobs"):
+			return  # openATV 7.6 would cut them off. The next tick tries again.
 		self.wokeForUpdate = False
 		log("Done, switching back to deep standby.")
+		silenceDeepStandby()
 		self.session.open(TryQuitMainloop, retvalue=QUIT_SHUTDOWN)
 
 
@@ -736,7 +778,8 @@ def sessionStart(reason, session=None, **kwargs):
 
 
 def wakeupTime():
-	if not (cfg.enabled.value and cfg.wakeup.value):
+	# openATV asks for this before it tells a removed plugin to stop.
+	if not (cfg.enabled.value and cfg.wakeup.value and exists(RUNNER)):
 		return -1
 	hour, minute = cfg.time.value
 	slot = next_slot(time() + 300, selectedDays(), hour, minute)

@@ -64,6 +64,7 @@ DESKTOP_WIDTH = 1280
 STREAM_SERVER = StreamServer()
 CEC = types.SimpleNamespace(tv_skip_messages=False)
 PLUGIN_LIST = types.SimpleNamespace(firstRun=True)
+STB = types.SimpleNamespace(wasTimerWakeup=None)
 INFOBAR = types.SimpleNamespace(instance=None)
 
 
@@ -106,6 +107,8 @@ def install_stubs():
 	module("enigma", getDesktop=lambda screen: types.SimpleNamespace(size=lambda: types.SimpleNamespace(width=lambda: DESKTOP_WIDTH)), eTimer=Timer, eActionMap=types.SimpleNamespace(getInstance=lambda: ACTION_MAP), eStreamServer=types.SimpleNamespace(getInstance=lambda: STREAM_SERVER))
 	config = Section()
 	config.plugins = Section()
+	config.hdmicec = types.SimpleNamespace(handle_deepstandby_events=types.SimpleNamespace(value=True))
+	config.workaround = types.SimpleNamespace(deeprecord=types.SimpleNamespace(value=False))
 	config.misc = types.SimpleNamespace(nextWakeup=types.SimpleNamespace(value="0,-1,-1,0,0,-1,0"))
 	module("Screens")
 	module("Screens.Standby", inStandby=None, inTryQuitMainloop=False, QUIT_SHUTDOWN=1, QUIT_REBOOT=2, QUIT_RESTART=3, Standby=StandbyScreen, TryQuitMainloop=TryQuit)
@@ -130,6 +133,8 @@ def install_stubs():
 	module("Plugins")
 	module("Plugins.Plugin", PluginDescriptor=FakeDescriptor)
 	module("Tools")
+	sys.modules["Tools"].StbHardware = STB
+	sys.modules["Tools.StbHardware"] = STB
 	module("Tools.Notifications", AddPopup=lambda *args: POPUPS.append(args))
 	module("Tools.Directories", SCOPE_PLUGINS=0, resolveFilename=lambda scope, path: "/nonexistent/" + path)
 
@@ -191,7 +196,7 @@ class Session:
 class PluginTest(unittest.TestCase):
 	def setUp(self):
 		folder = Path(tempfile.mkdtemp())
-		for name in ("STATE_FILE", "REBOOT_FLAG", "LOG_FILE", "INSTALLING_FLAG", "DEEP_FLAG"):
+		for name in ("STATE_FILE", "REBOOT_FLAG", "LOG_FILE", "INSTALLING_FLAG", "DEEP_FLAG", "FP_WAKEUP"):
 			mock.patch.object(plugin, name, str(folder / name.lower())).start()
 		self.addCleanup(mock.patch.stopall)
 		self.now = WED_0310
@@ -212,6 +217,9 @@ class PluginTest(unittest.TestCase):
 		ACTION_MAP.bound.clear()
 		STREAM_SERVER.clients = []
 		CEC.tv_skip_messages = False
+		STB.wasTimerWakeup = None
+		plugin.config.hdmicec.handle_deepstandby_events.value = True
+		plugin.config.workaround.deeprecord.value = False
 		PLUGIN_LIST.firstRun = True
 		INFOBAR.instance = None
 		plugin.updater = None
@@ -418,6 +426,53 @@ class PluginTest(unittest.TestCase):
 			plugin.config.misc.nextWakeup.value = wakeup
 			plugin.Plugins()
 			self.assertFalse(CEC.tv_skip_messages)
+
+	def wake(self, at, woken=None):
+		"""A start from deep standby with our wakeup time, the clock showing `at`. Returns whether it counts as ours."""
+		plugin.cfg.wakeup.value = True
+		self.now = SLOT - 600
+		planned = plugin.wakeupTime()
+		self.now = at
+		STB.wasTimerWakeup = woken
+		return plugin.isOurWakeup(3, planned)
+
+	def test_wakeup_asks_the_front_panel(self):
+		self.assertTrue(self.wake(SLOT - 120, woken=True))
+		self.assertFalse(self.wake(SLOT - 120, woken=False))  # Switched on by hand shortly before.
+		self.assertTrue(self.wake(1000, woken=True))  # The clock is not set yet.
+		self.assertFalse(self.wake(1000))  # ... and the box cannot say why it started.
+		self.assertFalse(self.wake(SLOT + 86400, woken=True))  # A flag that never clears does not count days later.
+		Path(plugin.FP_WAKEUP).write_text("0\n")
+		self.assertFalse(self.wake(SLOT - 120))  # Before openATV has read it.
+		plugin.config.workaround.deeprecord.value = True
+		self.assertTrue(self.wake(SLOT - 120))  # openATV does not trust this box's flag.
+
+	def test_back_to_deep_standby_leaves_the_tv_alone_and_waits_for_recordings(self):
+		updater = self.make()
+		updater.wokeForUpdate = True
+		self.session.recordings = ["rec"]
+		updater.backToDeepStandby()
+		self.assertEqual(self.session.opened, [])
+		self.assertTrue(plugin.config.hdmicec.handle_deepstandby_events.value)
+		self.session.recordings = []
+		updater.backToDeepStandby()
+		self.assertEqual(self.session.opened, [(TryQuit, 1)])
+		self.assertFalse(plugin.config.hdmicec.handle_deepstandby_events.value)
+
+	def test_waits_for_a_shutdown_timer(self):
+		updater = self.make()
+		timer = types.SimpleNamespace(timerType=4, disabled=False, begin=self.now + 600)
+		self.session.nav.Scheduler = types.SimpleNamespace(timer_list=[timer])
+		self.assertEqual(updater.blockReason(), "shutdown_timer")
+		for change in ({"disabled": True}, {"begin": self.now + 5 * 3600}, {"begin": self.now - 60}, {"timerType": 3}):
+			timer.__dict__.update(disabled=False, begin=self.now + 600, timerType=4)
+			timer.__dict__.update(change)
+			self.assertEqual(updater.blockReason(), "", change)
+
+	def test_no_wakeup_for_a_removed_plugin(self):
+		plugin.cfg.wakeup.value = True
+		with mock.patch.object(plugin, "RUNNER", "/nonexistent/runner.py"):
+			self.assertEqual(plugin.wakeupTime(), -1)
 
 	def test_box_without_cec(self):
 		Path(plugin.REBOOT_FLAG).write_text("1")
