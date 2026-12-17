@@ -5,7 +5,7 @@ The plugin starts this as a separate process so the GUI never freezes.
 The last line of stdout is "RESULT <json>", which the plugin reads.
 
 Usage:
-  runner.py run --box BOXNAME [--dry-run] [--hold CATEGORIES] [--distro NAME] [--limit N] [--conffiles Y|N]
+  runner.py run --box BOXNAME [--dry-run | --check] [--hold CATEGORIES] [--distro NAME] [--limit N] [--conffiles Y|N]
 """
 import argparse
 import json
@@ -120,7 +120,7 @@ def remove_file(path):
 
 def cmd_run(args):
 	trim_log()
-	mode = " (test mode)" if args.dry_run else ""
+	mode = " (test mode)" if args.dry_run else ""  # --check is the look before a backup, not a test.
 	log(f"--- Update run{mode} ---")
 
 	light = feed_status(args.box)
@@ -159,7 +159,7 @@ def cmd_run(args):
 		log(f"{len(install)} updates are more than openATV's limit of {args.limit}. openATV recommends an online flash in that case, so nothing is installed.")
 		return result("error", "too_many", f"{len(install)} updates, more than the limit of {args.limit}", [len(install), args.limit], shown)
 
-	if args.dry_run:
+	if args.dry_run or args.check:
 		return result("available", "available", f"{len(shown)} update(s) available", [len(shown)], shown)
 
 	free_mb = shutil.disk_usage("/").free // (1024 * 1024)
@@ -212,6 +212,7 @@ def main(argv=None):
 	run = sub.add_parser("run")
 	run.add_argument("--box", required=True)
 	run.add_argument("--dry-run", action="store_true")
+	run.add_argument("--check", action="store_true", help="only list the updates, before a backup")
 	run.add_argument("--hold", default="settings,drivers,emus,picons,bootlogo,spinner", help="categories to hold back, comma separated")
 	run.add_argument("--distro", default="openatv")
 	run.add_argument("--limit", type=int, default=200, help="openATV's UpdateLimit")

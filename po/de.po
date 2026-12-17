@@ -96,6 +96,12 @@ msgstr[1] "%d Pakete aktualisiert."
 msgid "Not enough free flash memory (%d MB)."
 msgstr "Zu wenig freier Flash-Speicher (%d MB)."
 
+msgid "No hard disk or USB stick has room for the backup, so nothing was installed."
+msgstr "Keine Festplatte und kein USB-Stick hat Platz für die Sicherung. Deshalb wurde nichts installiert."
+
+msgid "The backup failed, so nothing was installed."
+msgstr "Die Sicherung ist fehlgeschlagen. Deshalb wurde nichts installiert."
+
 #, python-format
 msgid "Installing the updates failed (opkg exit code %d)."
 msgstr "Die Updates konnten nicht installiert werden (opkg-Fehlercode %d)."
@@ -200,6 +206,13 @@ msgstr "Jetzt prüfen"
 msgid "More"
 msgstr "Mehr"
 
+#, python-format
+msgid "Backups go to %s."
+msgstr "Gesichert wird auf %s."
+
+msgid "No suitable drive found."
+msgstr "Kein geeignetes Laufwerk gefunden."
+
 msgid "An update run is already in progress."
 msgstr "Es läuft bereits ein Update."
 
@@ -223,6 +236,9 @@ msgstr "Über ATV AutoUpdate"
 
 msgid "Check the traffic light and install all updates now?"
 msgstr "Ampel prüfen und jetzt alle Updates installieren?"
+
+msgid "Backing up and updating, this takes a while..."
+msgstr "Sichern und Aktualisieren, das dauert eine Weile …"
 
 msgid "Updating, please wait..."
 msgstr "Updates werden installiert, bitte warten..."
@@ -252,6 +268,9 @@ msgstr "Dauer: %s"
 #, python-format
 msgid "Restarted: %s"
 msgstr "Neustart: %s"
+
+msgid "Backup saved before the update."
+msgstr "Vor dem Update wurde ein Backup angelegt."
 
 msgid "No update run yet."
 msgstr "Noch kein Update-Lauf."
@@ -321,6 +340,18 @@ msgstr "Zeitfenster"
 
 msgid "How long after the start time an update may still begin. While the receiver is busy or the traffic light is not green, it waits and tries again, then gives up until the next update day."
 msgstr "So lange nach der Startzeit darf ein Update noch beginnen. Ist der Receiver beschäftigt oder die Ampel nicht grün, versucht es das Plugin erneut, sonst erst am nächsten Update-Tag."
+
+msgid "Backup before updates"
+msgstr "Backup vor jedem Update"
+
+msgid "Saves openATV's own image backup to a hard disk or USB stick before updates are installed. No backup, no update. Restoring is done by hand with openATV's software manager."
+msgstr "Legt vor jedem Update mit openATVs eigener Image-Sicherung ein Backup auf Festplatte oder USB-Stick an. Ohne Backup kein Update. Zurückgespielt wird von Hand über die Softwareverwaltung."
+
+msgid "Backups to keep"
+msgstr "Aufbewahrte Backups"
+
+msgid "Older backups made by this plugin are deleted. Backups you made yourself are never touched."
+msgstr "Ältere Backups dieses Plugins werden gelöscht. Selbst angelegte Backups bleiben immer erhalten."
 
 msgid "Restart in standby after updates"
 msgstr "Nach Updates im Standby neu starten"

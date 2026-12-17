@@ -96,6 +96,12 @@ msgstr[1] "%d paquets mis à jour."
 msgid "Not enough free flash memory (%d MB)."
 msgstr "Pas assez de mémoire flash libre (%d Mo)."
 
+msgid "No hard disk or USB stick has room for the backup, so nothing was installed."
+msgstr "Aucun disque dur ni clé USB n'a assez de place pour la sauvegarde. Rien n'a donc été installé."
+
+msgid "The backup failed, so nothing was installed."
+msgstr "La sauvegarde a échoué. Rien n'a donc été installé."
+
 #, python-format
 msgid "Installing the updates failed (opkg exit code %d)."
 msgstr "L'installation des mises à jour a échoué (code de sortie opkg %d)."
@@ -200,6 +206,13 @@ msgstr "Vérifier"
 msgid "More"
 msgstr "Plus"
 
+#, python-format
+msgid "Backups go to %s."
+msgstr "Les sauvegardes vont sur %s."
+
+msgid "No suitable drive found."
+msgstr "Aucun support adapté trouvé."
+
 msgid "An update run is already in progress."
 msgstr "Une mise à jour est déjà en cours."
 
@@ -223,6 +236,9 @@ msgstr "À propos d'ATV AutoUpdate"
 
 msgid "Check the traffic light and install all updates now?"
 msgstr "Vérifier le feu et installer toutes les mises à jour maintenant ?"
+
+msgid "Backing up and updating, this takes a while..."
+msgstr "Sauvegarde et mise à jour, cela prend un moment..."
 
 msgid "Updating, please wait..."
 msgstr "Mise à jour en cours, veuillez patienter..."
@@ -252,6 +268,9 @@ msgstr "Durée : %s"
 #, python-format
 msgid "Restarted: %s"
 msgstr "Redémarrage : %s"
+
+msgid "Backup saved before the update."
+msgstr "Sauvegarde créée avant la mise à jour."
 
 msgid "No update run yet."
 msgstr "Aucune exécution pour l'instant."
@@ -321,6 +340,18 @@ msgstr "Plage horaire"
 
 msgid "How long after the start time an update may still begin. While the receiver is busy or the traffic light is not green, it waits and tries again, then gives up until the next update day."
 msgstr "Délai après l'heure de début pour encore lancer une mise à jour. Si le récepteur est occupé ou le feu n'est pas au vert, le plugin réessaie, puis attend le prochain jour prévu."
+
+msgid "Backup before updates"
+msgstr "Sauvegarde avant les mises à jour"
+
+msgid "Saves openATV's own image backup to a hard disk or USB stick before updates are installed. No backup, no update. Restoring is done by hand with openATV's software manager."
+msgstr "Enregistre la sauvegarde d'image d'openATV sur un disque dur ou une clé USB avant d'installer les mises à jour. Sans sauvegarde, pas de mise à jour. La restauration se fait à la main avec le gestionnaire de logiciels d'openATV."
+
+msgid "Backups to keep"
+msgstr "Sauvegardes conservées"
+
+msgid "Older backups made by this plugin are deleted. Backups you made yourself are never touched."
+msgstr "Les anciennes sauvegardes de ce plugin sont supprimées. Vos propres sauvegardes ne sont jamais touchées."
 
 msgid "Restart in standby after updates"
 msgstr "Redémarrer en veille après les mises à jour"

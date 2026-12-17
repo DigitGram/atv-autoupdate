@@ -865,6 +865,116 @@ class PluginTest(unittest.TestCase):
 		self.assertIn("Image: OpenATV 7.6.0", text)
 
 
+class BackupTest(PluginTest):
+	"""A backup comes before the install, and without one nothing is installed."""
+
+	def make(self, session=None, drive="/media/hdd", zip="/media/hdd/images/new.zip", commands=("/tmp/imagebackup.sh",)):
+		updater = super().make(session)
+		plugin.cfg.backup.value = True
+		self.addCleanup(setattr, plugin.cfg.backup, "value", False)
+		self.screens = []
+		self.session.deleteDialog = self.screens.remove
+		mock.patch.object(plugin, "findDrive", lambda: drive).start()
+		mock.patch.object(plugin, "zips", lambda drive: set()).start()
+		mock.patch.object(plugin, "newBackup", lambda drive, before: zip).start()
+		mock.patch.object(plugin, "getsize", lambda path: 180 * 1024 * 1024).start()
+
+		def writeScript(session, drive):
+			self.screens.append("backup screen")
+			return "backup screen", list(commands)
+		mock.patch.object(plugin, "writeScript", writeScript).start()
+		return updater
+
+	def backupRan(self, updater):
+		command, callback, extra = updater.console.calls.pop(0)
+		self.assertEqual(command, "/tmp/imagebackup.sh")
+		callback("done", 0, extra)
+
+	# Only the tests of this class, not all of PluginTest again.
+	def test_backup_comes_before_the_install(self):
+		updater = self.make()
+		updater.tick()
+		self.assertIn("--check", updater.console.answer("available", packages=["a 1 -> 2"]))
+		self.backupRan(updater)
+		self.assertEqual(self.screens, [])
+		command = updater.console.answer("updated", packages=["a 1 -> 2"])
+		self.assertNotIn("--check", command)
+		self.assertNotIn("--dry-run", command)
+		self.assertEqual(self.session.opened, [(TryQuit, 2)])
+		self.assertEqual(plugin.loadState()["backups"], ["/media/hdd/images/new.zip"])
+
+	def test_no_backup_without_updates(self):
+		updater = self.make()
+		updater.tick()
+		updater.console.answer("uptodate")
+		self.assertEqual(updater.console.calls, [])
+		self.assertEqual(self.screens, [])
+		self.assertEqual(plugin.loadState()["lastSlot"], SLOT)
+
+	def test_a_failed_backup_installs_nothing(self):
+		for options, code in (({"drive": ""}, "no_backup_drive"), ({"commands": ()}, "backup_failed"), ({"zip": ""}, "backup_failed")):
+			plugin.updateState(lastSlot=0, notice=None, lastSuccess=0)
+			updater = self.make(**options)
+			updater.tick()
+			updater.console.answer("available")
+			if "zip" in options:
+				self.backupRan(updater)
+			self.assertEqual(updater.console.calls, [], options)
+			state = plugin.loadState()
+			self.assertEqual(state["notice"]["code"], code)
+			self.assertEqual(state["lastSlot"], SLOT)
+			self.assertFalse(state["lastSuccess"])
+			self.assertFalse(updater.busy)
+			self.assertEqual(plugin.job_manager.getPendingJobs(), [])
+
+	def test_switched_on_during_the_backup_waits_and_backs_up_once(self):
+		updater = self.make()
+		updater.tick()
+		updater.console.answer("available")
+		Standby.inStandby = None
+		self.backupRan(updater)
+		self.assertEqual(updater.console.calls, [])
+		self.assertEqual(updater.lastBlock["code"], "in_use")
+		Standby.inStandby = object()
+		updater.tick()
+		command = updater.console.answer("updated")
+		self.assertNotIn("--check", command)
+
+	def test_update_now_backs_up_once(self):
+		updater = self.make()
+		results = []
+		updater.startRun(None, dryRun=False, callback=results.append)
+		updater.console.answer("available")
+		self.backupRan(updater)
+		updater.console.answer("updated")
+		self.assertEqual(updater.console.calls, [])
+		self.assertEqual([result["status"] for result in results], ["updated"])
+
+	def test_test_runs_make_no_backup(self):
+		updater = self.make()
+		updater.startRun(None, dryRun=True)
+		self.assertIn("--dry-run", updater.console.answer("available"))
+		self.assertEqual(updater.console.calls, [])
+
+	def test_overview_shows_one_entry_with_the_backup(self):
+		Path(plugin.LOG_FILE).write_text(
+			"2026-12-16 03:00:00 --- Update run ---\n"
+			"2026-12-16 03:00:05 2 update(s) available:\n"
+			"2026-12-16 03:00:06 Creating a backup on /media/hdd before the update.\n"
+			"2026-12-16 03:20:00 Backup finished: x.zip (180 MB, 19 min 54 s)\n"
+			"2026-12-16 03:20:01 --- Update run ---\n"
+			"2026-12-16 03:20:40 Upgrade finished, 2 package(s) updated.\n")
+		text = plugin.overviewText()
+		self.assertIn("2 packages updated.", text)
+		self.assertIn("Backup saved before the update.", text)
+		self.assertNotIn("available", text)
+
+
+# unittest would run every inherited test a second time.
+for name in [name for name in vars(PluginTest) if name.startswith("test_")]:
+	setattr(BackupTest, name, None)
+
+
 class RealLogTest(RunnerBase):
 	"""Feeds what runner.py really writes into the overview, so the two cannot drift apart."""
 

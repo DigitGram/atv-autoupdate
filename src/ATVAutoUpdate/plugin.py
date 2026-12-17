@@ -1,7 +1,7 @@
 from datetime import datetime
 from json import dump, load, loads
 from os import fsync, remove, replace
-from os.path import dirname, exists, join
+from os.path import basename, dirname, exists, getsize, join
 from shlex import quote
 from sys import maxsize
 from textwrap import wrap
@@ -28,6 +28,7 @@ from Screens.Setup import Setup
 from Screens.Standby import QUIT_REBOOT, QUIT_RESTART, QUIT_SHUTDOWN, Standby, TryQuitMainloop
 
 from . import N_, PluginLanguageDomain, _, ngettext
+from .backup import findDrive, newBackup, prune, writeScript, zips
 from .history import overview, runs
 from .schedule import DAY_PRESETS, current_slot, next_slot
 
@@ -70,6 +71,8 @@ cfg.reboot = ConfigYesNo(default=True)
 cfg.wakeup = ConfigYesNo(default=False)
 cfg.notice = ConfigYesNo(default=True)
 cfg.dryrun = ConfigYesNo(default=False)
+cfg.backup = ConfigYesNo(default=False)
+cfg.backups = ConfigSelection(default="3", choices=[str(number) for number in range(1, 6)])
 
 updater = None
 
@@ -154,6 +157,10 @@ def describe(result):
 		text = ngettext("%d package updated.", "%d packages updated.", args[0]) % args[0]
 	elif code == "low_flash":
 		text = _("Not enough free flash memory (%d MB).") % args[0]
+	elif code == "no_backup_drive":
+		text = _("No hard disk or USB stick has room for the backup, so nothing was installed.")
+	elif code == "backup_failed":
+		text = _("The backup failed, so nothing was installed.")
 	elif code == "upgrade_failed":
 		text = _("Installing the updates failed (opkg exit code %d).") % args[0]
 	elif code == "unexpected":
@@ -351,6 +358,8 @@ class AutoUpdater:
 		self.busy = False
 		self.runStarted = 0
 		self.job = None
+		self.backupScreen = None
+		self.backupSlot = None  # The night that already has its backup.
 		self.openSlot = None
 		self.nextTry = 0
 		self.lastBlock = {}
@@ -579,20 +588,103 @@ class AutoUpdater:
 		self.busy = True
 		self.runStarted = time()
 		dryRun = cfg.dryrun.value if dryRun is None else dryRun
-		command = f"python3 {quote(RUNNER)} run --box {quote(boxName())} {runnerOptions()}"
-		if dryRun:
-			command += " --dry-run"
+		if not dryRun:
+			self.addJob()
+			if cfg.backup.value and (slot is None or slot != self.backupSlot):
+				self.runHelper("--check", self.checkedForBackup, (slot, callback))
+				return
+			self.install(slot, callback)
+			return
+		self.runHelper("--dry-run", self.runFinished, (slot, dryRun, callback))
+
+	def install(self, slot, callback):
+		self.runHelper("", self.runFinished, (slot, False, callback))
+
+	def runHelper(self, mode, finished, extraArgs):
+		command = f"python3 {quote(RUNNER)} run --box {quote(boxName())} {runnerOptions()} {mode}".rstrip()
+		self.console.ePopen(command, finished, extraArgs)
+
+	def addJob(self):
+		self.job = UpdateJob()
+		job_manager.AddJob(self.job)
+
+	def endJob(self):
+		if self.job:
+			self.job.done()
+			self.job = None
+
+	# --- Backup before an update ---
+
+	def checkedForBackup(self, data, retval, extraArgs):
+		slot, callback = extraArgs
+		result = parseResult(data)
+		if result["status"] != "available":
+			self.runFinished(data, retval, (slot, False, callback))  # Nothing to back up for.
+			return
+		drive = findDrive()
+		if not drive:
+			log("No drive for the backup.")
+			self.backupFailed(slot, "no_backup_drive", "No drive for the backup", callback)
+			return
+		log(f"Creating a backup on {drive} before the update.")
+		before = zips(drive)
+		self.closeBackupScreen()
+		try:
+			self.backupScreen, commands = writeScript(self.session, drive)
+		except Exception as err:  # openATV without this screen.
+			log(f"openATV's image backup is not available: {err}")
+			commands = []
+		if commands:
+			self.console.ePopen("; ".join(commands), self.backupFinished, (slot, callback, drive, before, time()))
 		else:
-			self.job = UpdateJob()
-			job_manager.AddJob(self.job)
-		self.console.ePopen(command, self.runFinished, (slot, dryRun, callback))
+			log("The backup failed: openATV did not start it.")
+			self.backupFailed(slot, "backup_failed", "The backup failed", callback)
+
+	def backupFinished(self, data, retval, extraArgs):
+		slot, callback, drive, before, started = extraArgs
+		self.closeBackupScreen()
+		path = newBackup(drive, before)  # openATV's script ends without an error even when it failed.
+		if not path:
+			log("The backup failed.")
+			for line in (data or "").strip().splitlines()[-8:]:
+				log(f"  {line}")
+			self.backupFailed(slot, "backup_failed", "The backup failed", callback)
+			return
+		minutes, seconds = divmod(int(time() - started), 60)
+		log(f"Backup finished: {basename(path)} ({getsize(path) // (1024 * 1024)} MB, {minutes} min {seconds} s)")
+		updateState(backups=prune(loadState().get("backups", []) + [path], int(cfg.backups.value)))
+		self.backupSlot = slot
+		self.endJob()
+		if slot is not None:  # Someone may have switched the receiver on in the meantime.
+			reason = self.blockReason()
+			if reason:
+				self.busy = False
+				self.setBlock(reason, "Backup done, update waiting")
+				return
+		self.runStarted = time()
+		self.addJob()
+		self.install(slot, callback)
+
+	def backupFailed(self, slot, code, message, callback):
+		self.busy = False
+		self.endJob()
+		result = {"status": "error", "code": code, "message": message, "packages": []}
+		if slot is not None:
+			self.finishSlot(slot, result)
+		if callback:
+			callback(result)
+
+	def closeBackupScreen(self):
+		if self.backupScreen:
+			self.session.deleteDialog(self.backupScreen)
+			self.backupScreen = None
+
+	# --- Result of a run ---
 
 	def runFinished(self, data, retval, extraArgs):
 		slot, dryRun, callback = extraArgs
 		self.busy = False
-		if self.job:
-			self.job.done()
-			self.job = None
+		self.endJob()
 		result = parseResult(data)
 		status = result["status"]
 		if status in SUCCESS:
@@ -676,6 +768,10 @@ class AutoUpdateSetup(Setup):
 		Setup.selectionChanged(self)
 		self.setFootnote(nextRunText())  # Always visible under the list, follows unsaved changes.
 		current = self["config"].getCurrent()
+		if current and len(current) > 1 and current[1] is cfg.backup:
+			drive = findDrive()
+			target = _("Backups go to %s.") % drive if drive else _("No suitable drive found.")
+			self["description"].setText(f"{target}\n\n{self['description'].getText()}".strip())
 		if current and len(current) > 1 and current[1] is cfg.enabled:
 			# The first item also shows the last run; on the others the help text needs the room.
 			# The result goes first, because the skin cuts off long texts at the bottom.
@@ -717,7 +813,7 @@ class AutoUpdateSetup(Setup):
 
 	def updateConfirmed(self, answer):
 		if answer:
-			self.setFootnote(_("Updating, please wait..."))
+			self.setFootnote(_("Backing up and updating, this takes a while...") if cfg.backup.value else _("Updating, please wait..."))
 			updater.startRun(None, dryRun=False, callback=self.updateDone)
 
 	def updateDone(self, result):
@@ -790,6 +886,8 @@ def overviewText(foreground=0xFFFFFF):
 				times.append(_("Restarted: %s") % entry["restarted"].strftime("%H:%M"))
 			if times:
 				details.append(", ".join(times))
+			if entry["backup"]:
+				details.append(_("Backup saved before the update."))
 		lines = wrap(text, OVERVIEW_WIDTH)
 		out.append(f"{color(foreground)}{entry['start'].strftime('%a %d.%m.  %H:%M').ljust(OVERVIEW_INDENT)}{color(COLORS.get(entry['code'], RED))}{lines[0]}")
 		out.extend(" " * OVERVIEW_INDENT + line for line in lines[1:])

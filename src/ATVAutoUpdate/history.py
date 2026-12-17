@@ -3,7 +3,7 @@ import re
 from datetime import datetime
 
 RUN_GAP = 900  # Lines further apart than this many seconds belong to different runs.
-WAITING = ("light", "list_failed", "download_failed")  # The plugin tries again later the same night.
+WAITING = ("light", "list_failed", "download_failed", "available")  # Followed by more the same night.
 
 # How runner.py and plugin.py log each result, with the code that plugin.py's describe() translates.
 # The last match of a run counts, so "available" is replaced by "updated" once the upgrade is done.
@@ -12,6 +12,8 @@ RESULTS = [(re.compile(pattern), code) for pattern, code in (
 	(r"opkg list-upgradable failed", "list_failed"),
 	(r"The main feed could not be loaded", "list_failed"),
 	(r"Downloading the updates failed", "download_failed"),
+	(r"No drive for the backup", "no_backup_drive"),
+	(r"The backup failed", "backup_failed"),
 	(r"No updates available\.", "uptodate"),
 	(r"(\d+) update\(s\) available:", "available"),
 	(r"(\d+) updates are more than openATV's limit of (\d+)", "too_many"),
@@ -45,16 +47,16 @@ def runs(lines):
 		last = stamp
 		if not marker:
 			found[-1]["lines"].append((stamp, text))
-		if re.match(r"Installing \d+ package\(s\)", text):
+		if re.match(r"Installing \d+ package\(s\)|Creating a backup", text):
 			installing = True
-		elif text.startswith(("Upgrade finished", "opkg upgrade failed", "Unexpected error")):
+		elif text.startswith(("Upgrade finished", "opkg upgrade failed", "Unexpected error", "Backup finished", "The backup failed")):
 			installing = False
 	return found
 
 
 def summarize(run):
 	"""The result of one run, or None when nothing happened in it."""
-	entry = {"start": run["start"], "test": "test mode" in run["title"], "code": "", "args": [], "image": None, "seconds": None, "restarted": None}
+	entry = {"start": run["start"], "test": "test mode" in run["title"], "code": "", "args": [], "image": None, "seconds": None, "restarted": None, "backup": False}
 	for stamp, text in run["lines"]:
 		for pattern, code in RESULTS:
 			match = pattern.match(text)
@@ -67,6 +69,8 @@ def summarize(run):
 		match = DURATION.match(text)
 		if match:
 			entry["seconds"] = int(match[1]) * 60 + int(match[2])
+		if text.startswith("Backup finished"):
+			entry["backup"] = True
 		if text.startswith("Started after the update reboot"):
 			entry["restarted"] = stamp
 	return entry if entry["code"] else None
@@ -81,6 +85,7 @@ def overview(lines):
 		previous = result[-1] if result else None
 		if previous and previous["code"] in WAITING and previous["start"].date() == entry["start"].date():
 			result.pop()  # A later try the same night says more than the wait before it.
+			entry["backup"] = entry["backup"] or previous["backup"]
 			previous = result[-1] if result else None
 		if previous and previous["code"] == entry["code"] == "uptodate":
 			entry["since"] = previous.get("since", previous["start"])

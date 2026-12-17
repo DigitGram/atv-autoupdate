@@ -81,6 +81,12 @@ class RunnerTest(RunnerBase):
 		self.assertEqual(result["status"], "available")
 		self.assertNotIn("upgrade", self.calls())
 
+	def test_check_before_a_backup_is_no_test_run(self):
+		result = self.run_runner("run", "--box", "x", "--check")
+		self.assertEqual(result["status"], "available")
+		self.assertNotIn("upgrade", self.calls())
+		self.assertNotIn("test mode", (self.dir / "log").read_text())
+
 	def test_nothing_to_do(self):
 		(self.dir / "upgradable").write_text("")
 		self.assertEqual(self.run_runner("run", "--box", "x")["status"], "uptodate")

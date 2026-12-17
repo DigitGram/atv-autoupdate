@@ -104,6 +104,12 @@ msgstr[1] ""
 msgid "Not enough free flash memory (%d MB)."
 msgstr ""
 
+msgid "No hard disk or USB stick has room for the backup, so nothing was installed."
+msgstr ""
+
+msgid "The backup failed, so nothing was installed."
+msgstr ""
+
 #, python-format
 msgid "Installing the updates failed (opkg exit code %d)."
 msgstr ""
@@ -198,6 +204,13 @@ msgstr ""
 msgid "More"
 msgstr ""
 
+#, python-format
+msgid "Backups go to %s."
+msgstr ""
+
+msgid "No suitable drive found."
+msgstr ""
+
 msgid "An update run is already in progress."
 msgstr ""
 
@@ -220,6 +233,9 @@ msgid "About ATV AutoUpdate"
 msgstr ""
 
 msgid "Check the traffic light and install all updates now?"
+msgstr ""
+
+msgid "Backing up and updating, this takes a while..."
 msgstr ""
 
 msgid "Updating, please wait..."
@@ -249,6 +265,9 @@ msgstr ""
 
 #, python-format
 msgid "Restarted: %s"
+msgstr ""
+
+msgid "Backup saved before the update."
 msgstr ""
 
 msgid "No update run yet."
@@ -318,6 +337,18 @@ msgid "Time window"
 msgstr ""
 
 msgid "How long after the start time an update may still begin. While the receiver is busy or the traffic light is not green, it waits and tries again, then gives up until the next update day."
+msgstr ""
+
+msgid "Backup before updates"
+msgstr ""
+
+msgid "Saves openATV's own image backup to a hard disk or USB stick before updates are installed. No backup, no update. Restoring is done by hand with openATV's software manager."
+msgstr ""
+
+msgid "Backups to keep"
+msgstr ""
+
+msgid "Older backups made by this plugin are deleted. Backups you made yourself are never touched."
 msgstr ""
 
 msgid "Restart in standby after updates"
