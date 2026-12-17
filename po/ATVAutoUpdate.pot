@@ -57,6 +57,9 @@ msgstr ""
 msgid "Background jobs are running."
 msgstr ""
 
+msgid "An update is still running."
+msgstr ""
+
 msgid "A shutdown or restart timer is due soon."
 msgstr ""
 

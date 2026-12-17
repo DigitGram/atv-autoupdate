@@ -49,6 +49,9 @@ msgstr "Quelqu'un regarde un flux depuis le récepteur."
 msgid "Background jobs are running."
 msgstr "Des tâches sont en cours en arrière-plan."
 
+msgid "An update is still running."
+msgstr "Une mise à jour est encore en cours."
+
 msgid "A shutdown or restart timer is due soon."
 msgstr "Une minuterie d'arrêt ou de redémarrage est imminente."
 

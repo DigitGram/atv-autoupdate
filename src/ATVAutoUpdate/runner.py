@@ -183,7 +183,7 @@ def cmd_run(args):
 				log(f"Downloading the updates failed (exit {rc}):\n{out}")
 			else:
 				with open(INSTALLING_FLAG, "w") as fd:  # Left behind only if the box dies during the upgrade.
-					fd.write(str(int(time.time())))
+					fd.write(str(os.getpid()))  # Tells the plugin whether this run is still going.
 				log(f"Installing {len(install)} package(s).")
 				# No time limit: killing opkg while it installs leaves the box half upgraded.
 				rc, out = opkg("upgrade", answer=args.conffiles, timeout=None)

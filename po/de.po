@@ -49,6 +49,9 @@ msgstr "Jemand streamt vom Receiver."
 msgid "Background jobs are running."
 msgstr "Im Hintergrund laufen noch Aufgaben."
 
+msgid "An update is still running."
+msgstr "Ein Update läuft noch."
+
 msgid "A shutdown or restart timer is due soon."
 msgstr "Ein Ausschalt- oder Neustart-Timer steht kurz bevor."
 

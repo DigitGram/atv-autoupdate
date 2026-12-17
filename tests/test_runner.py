@@ -15,7 +15,7 @@ echo "$*" >> "$FAKE_DIR/calls"
 case "$1" in
 	update) echo "$FAKE_UPDATE_OUT"; exit "${FAKE_UPDATE_RC:-0}" ;;
 	list-upgradable) cat "$FAKE_DIR/upgradable"; exit 0 ;;
-	upgrade) [ "$2" = --download-only ] && exit "${FAKE_DOWNLOAD_RC:-0}"; cat > "$FAKE_DIR/stdin"; [ -e "$FAKE_DIR/installing" ] && echo marker-present > "$FAKE_DIR/marker_seen"; echo "Upgrading enigma2"; exit "${FAKE_UPGRADE_RC:-0}" ;;
+	upgrade) [ "$2" = --download-only ] && exit "${FAKE_DOWNLOAD_RC:-0}"; cat > "$FAKE_DIR/stdin"; [ -e "$FAKE_DIR/installing" ] && cat "$FAKE_DIR/installing" > "$FAKE_DIR/marker_seen"; echo "Upgrading enigma2"; exit "${FAKE_UPGRADE_RC:-0}" ;;
 	flag) [ "$2" = hold ] && exit "${FAKE_HOLD_RC:-0}"; exit 0 ;;
 esac
 exit 1
@@ -143,7 +143,7 @@ class OpenATVRulesTest(RunnerBase):
 
 	def test_install_marker_only_during_upgrade(self):
 		self.run_runner("run", "--box", "x")
-		self.assertTrue((self.dir / "marker_seen").exists())
+		self.assertTrue((self.dir / "marker_seen").read_text().split()[-1].isdigit())
 		self.assertFalse((self.dir / "installing").exists())
 
 	def test_failed_hold_installs_nothing(self):

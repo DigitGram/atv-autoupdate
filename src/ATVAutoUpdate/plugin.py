@@ -1,11 +1,11 @@
 from datetime import datetime
 from json import dump, load, loads
-from os import remove, replace
+from os import fsync, remove, replace
 from os.path import dirname, exists, join
 from shlex import quote
 from sys import maxsize
 from textwrap import wrap
-from time import localtime, strftime, time
+from time import localtime, monotonic, strftime, time
 
 from enigma import eActionMap, eStreamServer, eTimer, getDesktop
 
@@ -80,6 +80,7 @@ REASONS = {
 	"zap_soon": N_("A timer switches channels soon."),
 	"streaming": N_("Someone is streaming from the receiver."),
 	"jobs": N_("Background jobs are running."),
+	"updating": N_("An update is still running."),
 	"shutdown_timer": N_("A shutdown or restart timer is due soon."),
 }
 LIGHTS = {"green": N_("green"), "yellow": N_("yellow"), "red": N_("red")}
@@ -108,6 +109,8 @@ def updateState(**values):
 	try:
 		with open(STATE_FILE + ".tmp", "w") as fd:
 			dump(state, fd)
+			fd.flush()
+			fsync(fd.fileno())  # On flash file systems the rename alone is not enough.
 		replace(STATE_FILE + ".tmp", STATE_FILE)  # A power cut never leaves a half-written file.
 	except OSError as err:
 		log(f"Cannot write {STATE_FILE}: {err}")
@@ -268,6 +271,17 @@ def isOurWakeup(wakeupType, timerTime):
 	return -1800 < time() - planned < 600
 
 
+def upgradeStillRunning():
+	"""opkg goes on when Enigma2 restarts or crashes during an update."""
+	try:
+		with open(INSTALLING_FLAG) as fd:
+			pid = int(fd.read())
+		with open(f"/proc/{pid}/cmdline", "rb") as fd:
+			return b"runner.py" in fd.read()
+	except (OSError, ValueError):
+		return False
+
+
 def silenceDeepStandby():
 	"""Keeps openATV from switching the TV and the AV receiver off when we go back to deep standby:
 	someone may watch another input. The setting is not saved, so it holds until Enigma2 ends."""
@@ -316,7 +330,9 @@ class AutoUpdater:
 	# --- Boot: return to standby after our own reboot or wakeup ---
 
 	def bootCheck(self):
-		if exists(INSTALLING_FLAG):
+		if upgradeStillRunning():
+			log("An update from before the GUI restart is still running.")
+		elif exists(INSTALLING_FLAG):
 			removeFile(INSTALLING_FLAG)
 			log("The last update was interrupted.")
 			if cfg.notice.value:
@@ -341,7 +357,7 @@ class AutoUpdater:
 		self.keyPressed = False
 		self.session.nav.skipWakeup = True  # Stops Navigation from leaving standby after its time sync.
 		eActionMap.getInstance().bindAction("", -maxsize - 1, self.keyListener)
-		self.enforceUntil = time() + ENFORCE_SECONDS
+		self.enforceUntil = monotonic() + ENFORCE_SECONDS  # The wall clock may jump right after boot.
 		self.enforceTimer.start(1000, False)
 
 	def keyListener(self, key, flag):
@@ -350,7 +366,7 @@ class AutoUpdater:
 		return 0
 
 	def enforceStandby(self):
-		if self.keyPressed or time() > self.enforceUntil:
+		if self.keyPressed or monotonic() > self.enforceUntil:
 			self.enforcing = False
 			self.enforceTimer.stop()
 			skipCec(False)
@@ -404,6 +420,9 @@ class AutoUpdater:
 		if self.busy or not exists(RUNNER):  # Removed over SSH, but still in memory until the next GUI restart.
 			return
 		self.showNotice()
+		if self.wokeForUpdate and not self.enforcing and not Screens.Standby.inStandby and not Screens.Standby.inTryQuitMainloop:
+			self.wokeForUpdate = False  # Switched on later: the next standby is theirs, not ours.
+			log("Someone switched the receiver on, it stays on.")
 		if self.rebootPending:
 			self.tryReboot()
 			return
@@ -436,6 +455,8 @@ class AutoUpdater:
 		self.lastBlock = {"code": reason, "message": REASONS[reason]}
 
 	def checkStale(self, now):
+		if now < CLOCK_VALID:
+			return  # Otherwise the clock setting later looks like years without an update.
 		state = loadState()
 		if not cfg.enabled.value:
 			if state.get("enabledSince"):
@@ -457,6 +478,8 @@ class AutoUpdater:
 			return "in_use"
 		if Screens.Standby.inTryQuitMainloop:
 			return "shutdown"
+		if upgradeStillRunning():
+			return "updating"
 		nav = self.session.nav
 		if nav.getRecordings():
 			return "recording"
@@ -560,7 +583,7 @@ class AutoUpdater:
 			return
 		if not Screens.Standby.inStandby or Screens.Standby.inTryQuitMainloop:
 			return
-		if self.blockReason() in ("recording", "streaming", "jobs"):
+		if self.blockReason() in ("updating", "recording", "streaming", "jobs"):
 			return  # openATV 7.6 would cut them off. The next tick tries again.
 		self.wokeForUpdate = False
 		log("Done, switching back to deep standby.")

@@ -4,6 +4,7 @@ These stand-ins only cover what plugin.py touches. They prove the logic, not the
 integration: that still needs a real receiver.
 """
 import json
+import subprocess
 import sys
 import tempfile
 import types
@@ -201,6 +202,7 @@ class PluginTest(unittest.TestCase):
 		self.addCleanup(mock.patch.stopall)
 		self.now = WED_0310
 		mock.patch.object(plugin, "time", lambda: self.now).start()
+		mock.patch.object(plugin, "monotonic", lambda: self.now).start()
 		plugin.cfg.enabled.value = True
 		plugin.cfg.days.value = "custom"
 		for key in plugin.DAY_KEYS:
@@ -473,6 +475,36 @@ class PluginTest(unittest.TestCase):
 		plugin.cfg.wakeup.value = True
 		with mock.patch.object(plugin, "RUNNER", "/nonexistent/runner.py"):
 			self.assertEqual(plugin.wakeupTime(), -1)
+
+	def test_update_that_outlived_a_gui_restart(self):
+		runner = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)", "runner.py"])
+		self.addCleanup(runner.wait)
+		self.addCleanup(runner.kill)
+		Path(plugin.INSTALLING_FLAG).write_text(str(runner.pid))
+		while b"runner.py" not in Path(f"/proc/{runner.pid}/cmdline").read_bytes():
+			pass
+		updater = self.make()
+		self.assertTrue(Path(plugin.INSTALLING_FLAG).exists())
+		self.assertFalse(plugin.loadState().get("notice"))  # Not interrupted.
+		updater.tick()
+		self.assertEqual(updater.console.calls, [])  # No second run next to it.
+		self.assertEqual(updater.lastBlock["code"], "updating")
+		runner.kill()
+		runner.wait()
+		self.make()
+		self.assertEqual(plugin.loadState()["notice"]["code"], "interrupted")
+
+	def test_switching_on_later_keeps_the_box_on(self):
+		updater = self.make()
+		updater.wokeForUpdate = True
+		Standby.inStandby = None
+		updater.tick()
+		self.assertFalse(updater.wokeForUpdate)
+
+	def test_unset_clock_starts_no_stale_count(self):
+		self.now = 1000
+		self.make().checkStale(self.now)
+		self.assertFalse(plugin.loadState().get("enabledSince"))
 
 	def test_box_without_cec(self):
 		Path(plugin.REBOOT_FLAG).write_text("1")
