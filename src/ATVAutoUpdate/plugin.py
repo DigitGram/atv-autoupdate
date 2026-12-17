@@ -497,7 +497,8 @@ class AutoUpdater:
 
 	def setBlock(self, reason, prefix):
 		if reason != self.lastBlock.get("code"):
-			log(f"{prefix}: {REASONS[reason]}")
+			names = f" ({', '.join(job.name for job in job_manager.getPendingJobs())})" if reason == "jobs" else ""
+			log(f"{prefix}: {REASONS[reason]}{names}")
 		self.lastBlock = {"code": reason, "message": REASONS[reason]}
 
 	def checkStale(self, now):
