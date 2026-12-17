@@ -244,6 +244,23 @@ def skipCec(skip):
 		print(f"[ATVAutoUpdate] HDMI-CEC not available: {err}")
 
 
+receiverWakeup = None  # The user's setting while we hold it back.
+
+
+def holdReceiver(hold):
+	"""openATV 8.0 also wakes the AV receiver for volume forwarding, apart from the message skipCec() drops.
+	Changed only in memory, and put back as soon as the box is in standby."""
+	global receiverWakeup
+	try:
+		setting = config.hdmicec.control_receiver_wakeup
+	except AttributeError:  # No HDMI-CEC on this box.
+		return
+	if hold and receiverWakeup is None:
+		receiverWakeup, setting.value = setting.value, False
+	elif not hold and receiverWakeup is not None:
+		setting.value, receiverWakeup = receiverWakeup, None
+
+
 def timerWakeup():
 	"""Whether a timer woke the box, as the front panel reports it. None when the box cannot tell."""
 	if getattr(getattr(getattr(config, "workaround", None), "deeprecord", None), "value", False):
@@ -370,11 +387,14 @@ class AutoUpdater:
 			self.enforcing = False
 			self.enforceTimer.stop()
 			skipCec(False)
+			holdReceiver(False)
 			eActionMap.getInstance().unbindAction("", self.keyListener)
 			if self.keyPressed and self.wokeForUpdate:
 				log("Someone switched the receiver on, it stays on.")
 				self.wokeForUpdate = False
 			return
+		if Screens.Standby.inStandby:
+			holdReceiver(False)
 		dialog = self.session.current_dialog
 		if not Screens.Standby.inStandby and not Screens.Standby.inTryQuitMainloop and self.session.in_exec and dialog and dialog.ALLOW_SUSPEND:
 			skipCec(True)  # The TV was left alone, so do not switch it off either: someone may watch another input.
@@ -855,6 +875,7 @@ def Plugins(**kwargs):
 		afterInstall()
 	elif startedByUs():
 		skipCec(True)  # Here and not in sessionStart: Navigation switches the TV on before that.
+		holdReceiver(True)
 	return [
 		PluginDescriptor(where=PluginDescriptor.WHERE_AUTOSTART, fnc=autoStart),
 		PluginDescriptor(where=PluginDescriptor.WHERE_SESSIONSTART, fnc=sessionStart, wakeupfnc=wakeupTime),

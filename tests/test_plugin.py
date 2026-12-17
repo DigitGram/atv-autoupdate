@@ -108,7 +108,7 @@ def install_stubs():
 	module("enigma", getDesktop=lambda screen: types.SimpleNamespace(size=lambda: types.SimpleNamespace(width=lambda: DESKTOP_WIDTH)), eTimer=Timer, eActionMap=types.SimpleNamespace(getInstance=lambda: ACTION_MAP), eStreamServer=types.SimpleNamespace(getInstance=lambda: STREAM_SERVER))
 	config = Section()
 	config.plugins = Section()
-	config.hdmicec = types.SimpleNamespace(handle_deepstandby_events=types.SimpleNamespace(value=True))
+	config.hdmicec = types.SimpleNamespace(handle_deepstandby_events=types.SimpleNamespace(value=True), control_receiver_wakeup=types.SimpleNamespace(value=True))
 	config.workaround = types.SimpleNamespace(deeprecord=types.SimpleNamespace(value=False))
 	config.misc = types.SimpleNamespace(nextWakeup=types.SimpleNamespace(value="0,-1,-1,0,0,-1,0"))
 	module("Screens")
@@ -221,6 +221,8 @@ class PluginTest(unittest.TestCase):
 		CEC.tv_skip_messages = False
 		STB.wasTimerWakeup = None
 		plugin.config.hdmicec.handle_deepstandby_events.value = True
+		plugin.config.hdmicec.control_receiver_wakeup.value = True
+		plugin.receiverWakeup = None
 		plugin.config.workaround.deeprecord.value = False
 		PLUGIN_LIST.firstRun = True
 		INFOBAR.instance = None
@@ -505,6 +507,19 @@ class PluginTest(unittest.TestCase):
 		self.now = 1000
 		self.make().checkStale(self.now)
 		self.assertFalse(plugin.loadState().get("enabledSince"))
+
+	def test_receiver_wakeup_is_held_until_standby(self):
+		Path(plugin.REBOOT_FLAG).write_text("")
+		plugin.Plugins()
+		setting = plugin.config.hdmicec.control_receiver_wakeup
+		self.assertFalse(setting.value)
+		updater = self.make()
+		Standby.inStandby = None
+		updater.enforceStandby()
+		self.assertFalse(setting.value)  # Not there yet.
+		Standby.inStandby = object()
+		updater.enforceStandby()
+		self.assertTrue(setting.value)
 
 	def test_box_without_cec(self):
 		Path(plugin.REBOOT_FLAG).write_text("1")
