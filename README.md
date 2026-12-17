@@ -15,6 +15,7 @@ Made for a box you set up once, for example at your parents' place, and then for
 - If it has to wait, it keeps trying within a time window (1 to 6 hours). It asks the traffic light again every 30 minutes.
 - Restarts the receiver after an update and puts it straight back into standby.
 - Optional: wakes the receiver from deep standby, updates, and switches it off again.
+- Leaves the TV and the AV receiver alone: openATV normally switches them on over HDMI-CEC after every restart, and the plugin skips that for its own restarts and wakeups. When you switch the receiver on yourself, they come on as usual.
 - Shows a short message on the TV the next time someone switches the receiver on when an update failed, was interrupted (for example by a power cut) or when there has been no successful update for four weeks. Problems are not reported anywhere else.
 - Test mode: checks everything but installs nothing.
 

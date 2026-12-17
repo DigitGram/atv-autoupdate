@@ -34,6 +34,7 @@ STATE_FILE = "/etc/enigma2/atvautoupdate.state"
 REBOOT_FLAG = "/etc/enigma2/atvautoupdate.reboot"
 LOG_FILE = "/etc/enigma2/atvautoupdate.log"
 INSTALLING_FLAG = "/etc/enigma2/atvautoupdate.installing"  # Written by runner.py while opkg upgrades.
+DEEP_FLAG = "/etc/enigma2/.deep"  # Written by enigma2.sh after a start from deep standby, removed by Navigation.
 
 TICK_MS = 60 * 1000  # Check the schedule once a minute.
 RETRY_SECONDS = 30 * 60  # Traffic light not green or feed unreachable: ask again later.
@@ -221,6 +222,31 @@ def runnerOptions():
 	return f"--hold {quote(','.join(hold))} --distro {quote(distro)} --limit {limit} --conffiles {conffiles}"
 
 
+def skipCec(skip):
+	"""Makes openATV leave out its next HDMI-CEC on or off message to the TV and the AV receiver."""
+	try:
+		from Components.HdmiCec import hdmi_cec
+		hdmi_cec.instance.tv_skip_messages = skip
+	except Exception as err:  # No HDMI-CEC on this box, so nothing can wake the TV either.
+		print(f"[ATVAutoUpdate] HDMI-CEC not available: {err}")
+
+
+def isOurWakeup(wakeupType, timerTime):
+	planned = loadState().get("plannedWakeup", 0)
+	return cfg.enabled.value and cfg.wakeup.value and planned > 0 and wakeupType == 3 and abs(timerTime - planned) < 600 and -1800 < time() - planned < 600
+
+
+def startedByUs():
+	"""For the time before Navigation exists, which is when openATV switches the TV on."""
+	if exists(REBOOT_FLAG):
+		return True
+	try:
+		wakeup = [int(number) for number in config.misc.nextWakeup.value.split(",")]
+		return exists(DEEP_FLAG) and isOurWakeup(wakeup[3], wakeup[2])
+	except (AttributeError, IndexError, ValueError):
+		return False
+
+
 class AutoUpdater:
 	def __init__(self, session):
 		self.session = session
@@ -254,16 +280,14 @@ class AutoUpdater:
 			removeFile(REBOOT_FLAG)
 			log("Started after the update reboot, back to standby.")
 			self.startEnforcing()
-		elif cfg.enabled.value and cfg.wakeup.value and self.wokeByUs():
+		elif self.wokeByUs():
 			log("Woken from deep standby for the update.")
 			self.wokeForUpdate = True
 			self.startEnforcing()
 
 	def wokeByUs(self):
-		nav = self.session.nav
-		planned = loadState().get("plannedWakeup", 0)
 		try:
-			return planned > 0 and nav.wakeuptyp == 3 and abs(nav.timertime - planned) < 600 and -1800 < time() - planned < 600
+			return isOurWakeup(self.session.nav.wakeuptyp, self.session.nav.timertime)
 		except AttributeError:
 			return False
 
@@ -273,7 +297,7 @@ class AutoUpdater:
 		self.session.nav.skipWakeup = True  # Stops Navigation from leaving standby after its time sync.
 		eActionMap.getInstance().bindAction("", -maxsize - 1, self.keyListener)
 		self.enforceUntil = time() + ENFORCE_SECONDS
-		self.enforceTimer.start(5000, False)
+		self.enforceTimer.start(1000, False)
 
 	def keyListener(self, key, flag):
 		if flag == 0:  # Any key on the remote or the front panel.
@@ -284,6 +308,7 @@ class AutoUpdater:
 		if self.keyPressed or time() > self.enforceUntil:
 			self.enforcing = False
 			self.enforceTimer.stop()
+			skipCec(False)
 			eActionMap.getInstance().unbindAction("", self.keyListener)
 			if self.keyPressed and self.wokeForUpdate:
 				log("Someone switched the receiver on, it stays on.")
@@ -291,6 +316,7 @@ class AutoUpdater:
 			return
 		dialog = self.session.current_dialog
 		if not Screens.Standby.inStandby and not Screens.Standby.inTryQuitMainloop and self.session.in_exec and dialog and dialog.ALLOW_SUSPEND:
+			skipCec(True)  # The TV was left alone, so do not switch it off either: someone may watch another input.
 			self.session.open(Standby)
 
 	# --- Schedule ---
@@ -626,6 +652,8 @@ def openSetup(session, **kwargs):
 
 
 def Plugins(**kwargs):
+	if startedByUs():
+		skipCec(True)  # Here and not in sessionStart: Navigation switches the TV on before that.
 	return [
 		PluginDescriptor(where=PluginDescriptor.WHERE_SESSIONSTART, fnc=sessionStart, wakeupfnc=wakeupTime),
 		PluginDescriptor(name="ATV AutoUpdate", description=_("Automatic online updates on a schedule"), where=PluginDescriptor.WHERE_PLUGINMENU, icon=iconName(), fnc=openSetup),

@@ -62,6 +62,7 @@ ACTION_MAP = ActionMapInstance()
 POPUPS = []
 DESKTOP_WIDTH = 1280
 STREAM_SERVER = StreamServer()
+CEC = types.SimpleNamespace(tv_skip_messages=False)
 
 
 class Value:
@@ -99,6 +100,7 @@ def install_stubs():
 	module("enigma", getDesktop=lambda screen: types.SimpleNamespace(size=lambda: types.SimpleNamespace(width=lambda: DESKTOP_WIDTH)), eTimer=Timer, eActionMap=types.SimpleNamespace(getInstance=lambda: ACTION_MAP), eStreamServer=types.SimpleNamespace(getInstance=lambda: STREAM_SERVER))
 	config = Section()
 	config.plugins = Section()
+	config.misc = types.SimpleNamespace(nextWakeup=types.SimpleNamespace(value="0,-1,-1,0,0,-1,0"))
 	module("Screens")
 	module("Screens.Standby", inStandby=None, inTryQuitMainloop=False, QUIT_SHUTDOWN=1, QUIT_REBOOT=2, Standby=StandbyScreen, TryQuitMainloop=TryQuit)
 	module("Screens.ChoiceBox", ChoiceBox=object)
@@ -110,6 +112,7 @@ def install_stubs():
 	module("Components.config", ConfigClock=Clock, ConfigSelection=Value, ConfigSubsection=Section, ConfigYesNo=Value, config=config, getConfigListEntry=lambda *a: a)
 	module("Components.ConfigList", ConfigListScreen=type("ConfigListScreen", (), {}))
 	module("Components.Console", Console=FakeConsole)
+	module("Components.HdmiCec", hdmi_cec=types.SimpleNamespace(instance=CEC))
 	module("Components.Label", Label=object)
 	module("Components.ScrollLabel", ScrollLabel=object)
 	module("Components.Sources")
@@ -117,10 +120,18 @@ def install_stubs():
 	module("Components.SystemInfo", BoxInfo=types.SimpleNamespace(getItem=lambda key, default=None: {"BoxName": "vuuno4kse", "UpdateLimit": 200, "distro": "openatv", "displaybrand": "Vu+", "displaymodel": "Uno4K SE", "displaydistro": "OpenATV", "imageversion": "7.6.0"}.get(key, default)))
 	module("Components.Task", job_manager=Jobs())
 	module("Plugins")
-	module("Plugins.Plugin", PluginDescriptor=types.SimpleNamespace(WHERE_SESSIONSTART=8, WHERE_PLUGINMENU=3))
+	module("Plugins.Plugin", PluginDescriptor=FakeDescriptor)
 	module("Tools")
 	module("Tools.Notifications", AddPopup=lambda *args: POPUPS.append(args))
 	module("Tools.Directories", SCOPE_PLUGINS=0, resolveFilename=lambda scope, path: "/nonexistent/" + path)
+
+
+class FakeDescriptor:
+	WHERE_SESSIONSTART = 8
+	WHERE_PLUGINMENU = 3
+
+	def __init__(self, **kwargs):
+		pass
 
 
 class FakeConsole:
@@ -165,7 +176,7 @@ class Session:
 class PluginTest(unittest.TestCase):
 	def setUp(self):
 		folder = Path(tempfile.mkdtemp())
-		for name in ("STATE_FILE", "REBOOT_FLAG", "LOG_FILE", "INSTALLING_FLAG"):
+		for name in ("STATE_FILE", "REBOOT_FLAG", "LOG_FILE", "INSTALLING_FLAG", "DEEP_FLAG"):
 			mock.patch.object(plugin, name, str(folder / name.lower())).start()
 		self.addCleanup(mock.patch.stopall)
 		self.now = WED_0310
@@ -185,6 +196,8 @@ class PluginTest(unittest.TestCase):
 		Standby.inTryQuitMainloop = False
 		ACTION_MAP.bound.clear()
 		STREAM_SERVER.clients = []
+		CEC.tv_skip_messages = False
+		plugin.config.misc.nextWakeup.value = "0,-1,-1,0,0,-1,0"
 
 	def make(self, session=None):
 		self.session = session or Session()
@@ -353,6 +366,45 @@ class PluginTest(unittest.TestCase):
 		plugin.wakeupTime()
 		updater = self.make(Session(wakeuptyp=3, timertime=int(SLOT) + 7200))
 		self.assertFalse(updater.wokeForUpdate)
+
+	def test_tv_stays_off_after_our_reboot(self):
+		Path(plugin.REBOOT_FLAG).write_text("1")
+		plugin.Plugins()
+		self.assertTrue(CEC.tv_skip_messages)  # Set before Navigation sends "on" ...
+		CEC.tv_skip_messages = False  # ... which uses it up, like openATV does.
+		Standby.inStandby = None
+		updater = self.make()
+		updater.enforceTimer.fire()
+		self.assertEqual(self.session.opened, [(StandbyScreen, None)])
+		self.assertTrue(CEC.tv_skip_messages)  # No "off" either: someone may watch another input.
+		Standby.inStandby = object()
+		updater.enforceUntil = 0
+		updater.enforceTimer.fire()
+		self.assertFalse(CEC.tv_skip_messages)  # The next switch-on by hand wakes the TV again.
+
+	def test_tv_stays_off_after_our_wakeup(self):
+		plugin.cfg.wakeup.value = True
+		self.now = SLOT - 600
+		planned = plugin.wakeupTime()
+		self.now = SLOT - 120
+		plugin.config.misc.nextWakeup.value = f"0,{planned - 300},{planned},3,0,-1,0"
+		plugin.Plugins()
+		self.assertFalse(CEC.tv_skip_messages)  # Not started from deep standby.
+		Path(plugin.DEEP_FLAG).write_text("")
+		plugin.Plugins()
+		self.assertTrue(CEC.tv_skip_messages)
+
+	def test_normal_start_wakes_the_tv(self):
+		Path(plugin.DEEP_FLAG).write_text("")
+		for wakeup in ("0,-1,-1,0,0,-1,0", "", "broken"):
+			plugin.config.misc.nextWakeup.value = wakeup
+			plugin.Plugins()
+			self.assertFalse(CEC.tv_skip_messages)
+
+	def test_box_without_cec(self):
+		Path(plugin.REBOOT_FLAG).write_text("1")
+		with mock.patch.dict(sys.modules, {"Components.HdmiCec": None}):
+			self.assertEqual(len(plugin.Plugins()), 2)
 
 	def test_wakeup_off_returns_minus_one(self):
 		self.assertEqual(plugin.wakeupTime(), -1)
