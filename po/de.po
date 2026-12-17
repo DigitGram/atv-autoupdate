@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ATVAutoUpdate\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-17 05:26+0100\n"
+"POT-Creation-Date: 2026-12-17 05:27+0100\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -65,8 +65,8 @@ msgid "red"
 msgstr "rot"
 
 #, python-format
-msgid "The feed traffic light is %s."
-msgstr "Die Feed-Ampel steht auf %s."
+msgid "Feed traffic light: %s."
+msgstr "Feed-Ampel: %s."
 
 msgid "The feed traffic light could not be read."
 msgstr "Die Feed-Ampel konnte nicht abgefragt werden."
@@ -132,7 +132,7 @@ msgstr "Lizenz: %s"
 msgid "Installs openATV online updates automatically on a schedule, only in standby and only when the feed traffic light is green."
 msgstr "Installiert die Online-Updates von openATV automatisch nach Zeitplan, nur im Standby und nur, wenn die Feed-Ampel auf Grün steht."
 
-msgid "It stays within the installed openATV version. You still have to flash version jumps, such as 7.6 to 8.0, yourself."
+msgid "It stays within the installed openATV version. To upgrade to a new one, such as 7.6 to 8.0, you still have to flash it yourself."
 msgstr "Das Plugin bleibt innerhalb der installierten openATV-Version. Für Versionssprünge, z. B. 7.6 auf 8.0, muss man weiterhin selbst flashen."
 
 #, python-format
@@ -238,7 +238,11 @@ msgid "No updates available since %s."
 msgstr "Keine Updates seit %s"
 
 #, python-format
-msgid "openATV %(version)s, build of %(date)s"
+msgid "Test run: %s"
+msgstr "Testlauf: %s"
+
+#, python-format
+msgid "openATV %(version)s, built on %(date)s"
 msgstr "openATV %(version)s vom %(date)s"
 
 #, python-format
@@ -256,7 +260,7 @@ msgid "The log is empty."
 msgstr "Das Log ist leer."
 
 msgid "ATV AutoUpdate log"
-msgstr "ATV AutoUpdate Log"
+msgstr "Log von ATV AutoUpdate"
 
 msgid "Close"
 msgstr "Schließen"
@@ -273,7 +277,7 @@ msgstr "Automatische Online-Updates nach Zeitplan"
 msgid "Automatic updates"
 msgstr "Automatische Updates"
 
-msgid "Installs updates in standby when the feed traffic light is green. You still have to flash version jumps, such as 7.6 to 8.0, yourself."
+msgid "Installs updates in standby when the feed traffic light is green. A new openATV version, such as 8.0, you still have to flash yourself."
 msgstr "Installiert Updates im Standby bei grüner Feed-Ampel. Für Versionssprünge, z. B. 7.6 auf 8.0, muss man weiterhin selbst flashen."
 
 msgid "Days"
@@ -309,14 +313,14 @@ msgstr "Sonntag"
 msgid "Start time"
 msgstr "Startzeit"
 
-msgid "From this time on the receiver looks for updates. Choose a time when it is usually in standby, for example at night."
+msgid "Starting at this time, the receiver checks for updates. Choose a time when it is usually in standby, for example at night."
 msgstr "Ab dieser Uhrzeit sucht der Receiver nach Updates. Am besten eine Zeit wählen, zu der er meist im Standby ist, zum Beispiel nachts."
 
 msgid "Time window"
 msgstr "Zeitfenster"
 
-msgid "How long after the start time an update may still begin. While someone watches TV, a recording is due or the traffic light is not green, it waits and tries again. After that, it waits for the next update day."
-msgstr "So lange nach der Startzeit darf ein Update noch beginnen. Wird gerade ferngesehen, steht eine Aufnahme an oder ist die Ampel nicht grün, wartet es und versucht es erneut. Danach wartet es bis zum nächsten Update-Tag."
+msgid "How long after the start time an update may still begin. While the receiver is busy or the traffic light is not green, it waits and tries again, then gives up until the next update day."
+msgstr "So lange nach der Startzeit darf ein Update noch beginnen. Ist der Receiver beschäftigt oder die Ampel nicht grün, versucht es das Plugin erneut, sonst erst am nächsten Update-Tag."
 
 msgid "Restart in standby after updates"
 msgstr "Nach Updates im Standby neu starten"

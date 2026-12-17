@@ -77,7 +77,7 @@ body:
   id: shots
   attributes:
     label: Screenshots (optional)
-    description: Drag and drop images here. The screenshot button in OpenWebif takes one of the TV picture.
+    description: Drag and drop images here. The screenshot button in OpenWebif captures the TV picture.
 - type: checkboxes
   id: dupes
   attributes:

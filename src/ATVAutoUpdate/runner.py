@@ -148,7 +148,7 @@ def cmd_run(args):
 	busybox = [package[0] for package in held if package[0] == "busybox"]
 	install = [package for package in packages if package not in held]
 	if held:
-		log("Held back like in openATV's own update: " + ", ".join(package[0] for package in held))
+		log("Held back, as in openATV's own update: " + ", ".join(package[0] for package in held))
 	shown = [f"{name} {old} -> {new}" for name, old, new in install + [package for package in held if package[0] in busybox]]
 	if not shown:
 		log("No updates available.")
@@ -156,7 +156,7 @@ def cmd_run(args):
 	log(f"{len(shown)} update(s) available:\n" + "\n".join(shown))
 
 	if len(install) > args.limit:
-		log(f"{len(install)} updates are more than openATV's limit of {args.limit}. openATV recommends an online flash then, so nothing is installed.")
+		log(f"{len(install)} updates are more than openATV's limit of {args.limit}. openATV recommends an online flash in that case, so nothing is installed.")
 		return result("error", "too_many", f"{len(install)} updates, more than the limit of {args.limit}", [len(install), args.limit], shown)
 
 	if args.dry_run:
@@ -201,7 +201,7 @@ def cmd_run(args):
 		# Picked up by enigma2.sh after Enigma2 quits for a restart or deep standby, as openATV does it.
 		with open(BUSYBOX_FLAG, "w") as fd:
 			fd.write(" ".join([OPKG, "install", "--force-reinstall", *busybox]) + "\n")
-		log("BusyBox is installed during the next restart, like openATV does it.")
+		log("BusyBox is installed during the next restart, as openATV does it.")
 	log(f"Upgrade finished, {len(shown)} package(s) updated.")
 	return result("updated", "updated", f"{len(shown)} package(s) updated", [len(shown)], shown)
 

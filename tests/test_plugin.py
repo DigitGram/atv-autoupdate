@@ -529,7 +529,7 @@ class PluginTest(unittest.TestCase):
 
 	def test_describe(self):
 		d = plugin.describe
-		self.assertEqual(d({"code": "light", "args": ["red"]}), "The feed traffic light is red.")
+		self.assertEqual(d({"code": "light", "args": ["red"]}), "Feed traffic light: red.")
 		self.assertEqual(d({"code": "light", "args": ["unknown"]}), "The feed traffic light could not be read.")
 		self.assertEqual(d({"code": "updated", "args": [1]}), "1 package updated.")
 		self.assertEqual(d({"code": "updated", "args": [3]}), "3 packages updated.")
@@ -679,7 +679,7 @@ class PluginTest(unittest.TestCase):
 			"2026-12-17 03:01:35 Started after the update reboot, back to standby.\n"
 			"2026-12-17 03:21:11 Started after the update reboot, back to standby.\n"), [
 			f"{day} 17.12. 03:00 green:27 packages updated.",
-			"openATV 8.0.1, build of 16.12.2026",
+			"openATV 8.0.1, built on 16.12.2026",
 			"Duration: 25 s, Restarted: 03:01"])
 
 	def test_overview_joins_quiet_nights(self):
@@ -693,10 +693,10 @@ class PluginTest(unittest.TestCase):
 		red = "2026-12-16 0{0}:00:21 --- Update run ---\n2026-12-16 0{0}:00:22 Traffic light for x: red\n"
 		night = red.format(3) + red.format(4)
 		self.assertEqual(len(self.overview(night)), 1)
-		self.assertTrue(self.overview(night)[0].endswith("yellow:The feed traffic light is red."))
+		self.assertTrue(self.overview(night)[0].endswith("yellow:Feed traffic light: red."))
 		given_up = self.overview(night + "2026-12-16 06:00:10 No update in the time window (Feed traffic light is red).\n")
 		self.assertIn("yellow:No update in the time window.", given_up[0])
-		self.assertIn("The feed traffic light is red.", " ".join(given_up))
+		self.assertIn("Feed traffic light: red.", " ".join(given_up))
 		self.assertEqual(len([line for line in given_up if "16.12." in line]), 1)
 
 	def test_overview_translates_the_reason(self):

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ATVAutoUpdate\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-17 05:26+0100\n"
+"POT-Creation-Date: 2026-12-17 05:27+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -73,7 +73,7 @@ msgid "red"
 msgstr ""
 
 #, python-format
-msgid "The feed traffic light is %s."
+msgid "Feed traffic light: %s."
 msgstr ""
 
 msgid "The feed traffic light could not be read."
@@ -140,7 +140,7 @@ msgstr ""
 msgid "Installs openATV online updates automatically on a schedule, only in standby and only when the feed traffic light is green."
 msgstr ""
 
-msgid "It stays within the installed openATV version. You still have to flash version jumps, such as 7.6 to 8.0, yourself."
+msgid "It stays within the installed openATV version. To upgrade to a new one, such as 7.6 to 8.0, you still have to flash it yourself."
 msgstr ""
 
 #, python-format
@@ -236,7 +236,11 @@ msgid "No updates available since %s."
 msgstr ""
 
 #, python-format
-msgid "openATV %(version)s, build of %(date)s"
+msgid "Test run: %s"
+msgstr ""
+
+#, python-format
+msgid "openATV %(version)s, built on %(date)s"
 msgstr ""
 
 #, python-format
@@ -271,7 +275,7 @@ msgstr ""
 msgid "Automatic updates"
 msgstr ""
 
-msgid "Installs updates in standby when the feed traffic light is green. You still have to flash version jumps, such as 7.6 to 8.0, yourself."
+msgid "Installs updates in standby when the feed traffic light is green. A new openATV version, such as 8.0, you still have to flash yourself."
 msgstr ""
 
 msgid "Days"
@@ -307,13 +311,13 @@ msgstr ""
 msgid "Start time"
 msgstr ""
 
-msgid "From this time on the receiver looks for updates. Choose a time when it is usually in standby, for example at night."
+msgid "Starting at this time, the receiver checks for updates. Choose a time when it is usually in standby, for example at night."
 msgstr ""
 
 msgid "Time window"
 msgstr ""
 
-msgid "How long after the start time an update may still begin. While someone watches TV, a recording is due or the traffic light is not green, it waits and tries again. After that, it waits for the next update day."
+msgid "How long after the start time an update may still begin. While the receiver is busy or the traffic light is not green, it waits and tries again, then gives up until the next update day."
 msgstr ""
 
 msgid "Restart in standby after updates"

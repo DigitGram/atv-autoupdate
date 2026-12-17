@@ -2,8 +2,8 @@
 
 This is a small project that wants to stay friendly. Everyone who takes part (issues, discussions, pull requests, translations) is expected to:
 
-- be respectful and patient, also with newcomers and with people whose first language is not English,
-- criticise code and ideas, never people,
+- be respectful and patient, especially with newcomers and with people whose first language is not English,
+- criticize code and ideas, never people,
 - accept that the author decides what goes into ATV AutoUpdate, and that "no" or "not now" is a normal answer.
 
 Not acceptable: harassment, insults, discrimination, personal attacks, publishing other people's private information, and spam.

@@ -26,7 +26,7 @@ For a single text, the translation issue is enough. For more, save the file from
 
 - Keep placeholders such as `%s`, `%d` or `%(time)s` exactly as they are. The plugin fills in a number, a time or a name there. You may move them within the sentence.
 - The "feed traffic light" is openATV's status for online updates: green means that updating is safe at the moment.
-- Keep the texts short. The help texts on the settings page have room for about 200 characters.
+- Keep the texts about as short as the English ones. Long help texts are cut off on the settings page.
 - You don't have to finish everything. Texts without a translation appear in English.
 - Poedit writes the name and email address from its settings into the file, and the file becomes public. Change them there first if you don't want that.
 
@@ -47,6 +47,6 @@ shellcheck build.sh po/update-pot.sh
 
 Please test changes to `plugin.py` on a real receiver too: the tests only use stand-ins for the Enigma2 modules.
 
-Please keep one change per pull request and write commit messages as [Conventional Commits](https://www.conventionalcommits.org/) (`fix: ...`, `feat: ...`, `docs: ...`). The release notes are generated from them.
+Please keep one change per pull request and write commit messages as [Conventional Commits](https://www.conventionalcommits.org/) (`fix: ...`, `feat: ...`, `docs: ...`). The release notes are written from them.
 
 By contributing you agree that your work is published under the project's license (GPL-2.0-or-later).

@@ -140,7 +140,7 @@ def describe(result):
 	if code in REASONS:
 		text = _(REASONS[code])
 	elif code == "light":
-		text = _("The feed traffic light is %s.") % _(LIGHTS[args[0]]) if args[0] in LIGHTS else _("The feed traffic light could not be read.")
+		text = _("Feed traffic light: %s.") % _(LIGHTS[args[0]]) if args[0] in LIGHTS else _("The feed traffic light could not be read.")
 	elif code == "list_failed":
 		text = _("The package list could not be read.")
 	elif code == "download_failed":
@@ -204,7 +204,7 @@ def aboutText():
 		_("License: %s") % "GPL-2.0-or-later",
 		"",
 		_("Installs openATV online updates automatically on a schedule, only in standby and only when the feed traffic light is green."),
-		_("It stays within the installed openATV version. You still have to flash version jumps, such as 7.6 to 8.0, yourself."),
+		_("It stays within the installed openATV version. To upgrade to a new one, such as 7.6 to 8.0, you still have to flash it yourself."),
 		"",
 		_("Receiver: %s") % receiver,
 		_("Image: %s") % image,
@@ -724,11 +724,11 @@ def overviewText(foreground=0xFFFFFF):
 		if "since" in entry:
 			text = _("No updates available since %s.") % entry["since"].strftime("%a %d.%m.")
 		if entry["test"]:
-			text = f"{_('Test run')}: {text}"
+			text = _("Test run: %s") % text
 		details = []
 		if entry["code"] == "updated":
 			if entry["image"]:
-				details.append(_("openATV %(version)s, build of %(date)s") % {"version": entry["image"][0], "date": entry["image"][1]})
+				details.append(_("openATV %(version)s, built on %(date)s") % {"version": entry["image"][0], "date": entry["image"][1]})
 			times = []
 			if entry["seconds"] is not None:
 				minutes, seconds = divmod(entry["seconds"], 60)
