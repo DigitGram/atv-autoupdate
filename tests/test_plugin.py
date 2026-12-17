@@ -741,7 +741,7 @@ class PluginTest(unittest.TestCase):
 		quiet = "2026-12-{0} 03:00:21 --- Update run ---\n2026-12-{0} 03:00:29 No updates available.\n"
 		test = "2026-12-12 20:00:00 --- Update run (test mode) ---\n2026-12-12 20:00:05 3 update(s) available:\n"
 		first, last = (datetime(2026, 12, day).strftime("%a %d.%m.") for day in (10, 14))
-		self.assertEqual(self.overview(quiet.format(10) + test + quiet.format(13) + quiet.format(14)), [f"{last} 03:00 grey:No updates available since {first}."])
+		self.assertEqual(self.overview(quiet.format(10) + test + quiet.format(13) + quiet.format(14)), [f"{last} 03:00 grey:No updates available since {first}"])
 		self.assertTrue(self.overview(quiet.format(10) + test)[0].endswith("yellow:Test run: 3 updates available."))  # Just checked by hand.
 
 	def test_overview_keeps_the_last_word_of_a_night(self):

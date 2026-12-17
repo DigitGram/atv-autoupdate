@@ -774,7 +774,7 @@ def overviewText(foreground=0xFFFFFF):
 			result["reason"] = reasonFromText(entry["args"][0])
 		text = describe(result)
 		if "since" in entry:
-			text = _("No updates available since %s.") % entry["since"].strftime("%a %d.%m.")
+			text = _("No updates available since %s") % entry["since"].strftime("%a %d.%m.")
 		if entry["test"]:
 			text = _("Test run: %s") % text
 		details = []
