@@ -195,7 +195,7 @@ def aboutText():
 		_("License: %s") % "GPL-2.0-or-later",
 		"",
 		_("Installs openATV online updates automatically on a schedule, only in standby and only when the feed traffic light is green."),
-		_("It stays within the installed openATV version. Moving to a new one, such as 7.6 to 8.0, needs a new image."),
+		_("It stays within the installed openATV version. You still have to flash a new version, such as 8.0 after 7.6, yourself."),
 		"",
 		_("Receiver: %s") % receiver,
 		_("Image: %s") % image,
