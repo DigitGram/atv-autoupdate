@@ -13,9 +13,9 @@ RUNNER = Path(__file__).resolve().parent.parent / "src" / "ATVAutoUpdate" / "run
 FAKE_OPKG = """#!/bin/sh
 echo "$*" >> "$FAKE_DIR/calls"
 case "$1" in
-	update) exit "${FAKE_UPDATE_RC:-0}" ;;
+	update) echo "$FAKE_UPDATE_OUT"; exit "${FAKE_UPDATE_RC:-0}" ;;
 	list-upgradable) cat "$FAKE_DIR/upgradable"; exit 0 ;;
-	upgrade) cat > "$FAKE_DIR/stdin"; [ -e "$FAKE_DIR/installing" ] && echo marker-present > "$FAKE_DIR/marker_seen"; echo "Upgrading enigma2"; exit "${FAKE_UPGRADE_RC:-0}" ;;
+	upgrade) [ "$2" = --download-only ] && exit "${FAKE_DOWNLOAD_RC:-0}"; cat > "$FAKE_DIR/stdin"; [ -e "$FAKE_DIR/installing" ] && echo marker-present > "$FAKE_DIR/marker_seen"; echo "Upgrading enigma2"; exit "${FAKE_UPGRADE_RC:-0}" ;;
 	flag) [ "$2" = hold ] && exit "${FAKE_HOLD_RC:-0}"; exit 0 ;;
 esac
 exit 1
@@ -56,7 +56,7 @@ class RunnerTest(RunnerBase):
 		result = self.run_runner("run", "--box", "vuuno4kse")
 		self.assertEqual(result["status"], "updated")
 		self.assertEqual(result["packages"], ["enigma2 7.6+git1 -> 7.6+git2", "openatv-base 1.0 -> 1.1"])
-		self.assertEqual(self.calls(), ["update", "list-upgradable", "upgrade"])
+		self.assertEqual(self.calls(), ["update", "list-upgradable", "upgrade --download-only", "upgrade"])
 		self.assertTrue((self.dir / "stdin").read_text().startswith("N\n"))
 
 	def test_red_and_yellow_block(self):
@@ -86,8 +86,20 @@ class RunnerTest(RunnerBase):
 		self.assertEqual(self.run_runner("run", "--box", "x")["status"], "uptodate")
 		self.assertNotIn("upgrade", self.calls())
 
-	def test_failed_feed_update_still_continues(self):
-		self.assertEqual(self.run_runner("run", "--box", "x", FAKE_UPDATE_RC="1")["status"], "updated")
+	def test_failed_extra_feed_still_continues(self):
+		result = self.run_runner("run", "--box", "x", FAKE_UPDATE_RC="1", FAKE_UPDATE_OUT="Updated source 'openatv-all'.")
+		self.assertEqual(result["status"], "updated")
+
+	def test_failed_main_feed_installs_nothing(self):
+		result = self.run_runner("run", "--box", "x", FAKE_UPDATE_RC="1", FAKE_UPDATE_OUT="Updated source 'openatv-private'.")
+		self.assertEqual((result["status"], result["code"]), ("retry", "list_failed"))
+		self.assertEqual(self.calls(), ["update"])
+
+	def test_failed_download_installs_nothing(self):
+		result = self.run_runner("run", "--box", "x", FAKE_DOWNLOAD_RC="1")
+		self.assertEqual((result["status"], result["code"]), ("retry", "download_failed"))
+		self.assertNotIn("upgrade", self.calls())
+		self.assertFalse((self.dir / "installing").exists())
 
 	def test_failed_upgrade_is_error(self):
 		result = self.run_runner("run", "--box", "x", FAKE_UPGRADE_RC="255")
@@ -121,9 +133,9 @@ class OpenATVRulesTest(RunnerBase):
 		calls = self.calls()
 		self.assertEqual(calls[0:2], ["update", "list-upgradable"])
 		held = "busybox busybox-syslog enigma2-plugin-settings-hans kernel-module-foo enigma2-plugin-picons-x openatv-spinner"
-		self.assertEqual(calls[2:], [f"flag hold {held}", "upgrade", f"flag ok {held}"])
-		self.assertEqual(result["packages"], ["enigma2 1 -> 2", "busybox 1.36 -> 1.37", "busybox-syslog 1.36 -> 1.37"])
-		self.assertEqual((self.dir / "busybox_flag").read_text(), f"{self.dir / 'opkg'} install --force-reinstall busybox busybox-syslog\n")
+		self.assertEqual(calls[2:], [f"flag hold {held}", "upgrade --download-only", "upgrade", f"flag ok {held}"])
+		self.assertEqual(result["packages"], ["enigma2 1 -> 2", "busybox 1.36 -> 1.37"])
+		self.assertEqual((self.dir / "busybox_flag").read_text(), f"{self.dir / 'opkg'} install --force-reinstall busybox\n")
 
 	def test_only_busybox_hold_when_overwrite_options_are_on(self):
 		self.run_runner("run", "--box", "x", "--hold", "")
@@ -155,6 +167,11 @@ class OpenATVRulesTest(RunnerBase):
 		(self.dir / "upgradable").write_text("enigma2-plugin-picons-x - 1 - 2\n")
 		self.assertEqual(self.run_runner("run", "--box", "x")["status"], "uptodate")
 		self.assertNotIn("upgrade", self.calls())
+
+	def test_held_busybox_subpackages_are_not_an_update(self):
+		(self.dir / "upgradable").write_text("busybox-syslog - 1.36 - 1.37\nbusybox-udhcpc - 1.36 - 1.37\n")
+		self.assertEqual(self.run_runner("run", "--box", "x")["status"], "uptodate")
+		self.assertFalse((self.dir / "busybox_flag").exists())
 
 	def test_only_busybox_still_needs_restart(self):
 		(self.dir / "upgradable").write_text("busybox - 1.36 - 1.37\n")

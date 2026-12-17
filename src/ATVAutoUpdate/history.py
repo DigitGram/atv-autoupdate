@@ -3,13 +3,15 @@ import re
 from datetime import datetime
 
 RUN_GAP = 900  # Lines further apart than this many seconds belong to different runs.
-WAITING = ("light", "list_failed")  # The plugin tries again later the same night.
+WAITING = ("light", "list_failed", "download_failed")  # The plugin tries again later the same night.
 
 # How runner.py and plugin.py log each result, with the code that plugin.py's describe() translates.
 # The last match of a run counts, so "available" is replaced by "updated" once the upgrade is done.
 RESULTS = [(re.compile(pattern), code) for pattern, code in (
 	(r"Traffic light for \S+: (yellow|red|unknown)", "light"),
 	(r"opkg list-upgradable failed", "list_failed"),
+	(r"The main feed could not be loaded", "list_failed"),
+	(r"Downloading the updates failed", "download_failed"),
 	(r"No updates available\.", "uptodate"),
 	(r"(\d+) update\(s\) available:", "available"),
 	(r"(\d+) updates are more than openATV's limit of (\d+)", "too_many"),
@@ -29,6 +31,7 @@ def runs(lines):
 	"""Groups log lines into runs, oldest first: {"start", "title", "lines": [(time, text)]}."""
 	found = []
 	last = None
+	installing = False  # opkg writes nothing to the log until it is done, however long that takes.
 	for line in lines:
 		try:
 			stamp = datetime.strptime(line[:19], "%Y-%m-%d %H:%M:%S")
@@ -36,11 +39,16 @@ def runs(lines):
 			continue
 		text = line[20:]
 		marker = text.startswith("---")
-		if marker or last is None or (stamp - last).total_seconds() > RUN_GAP:
+		if marker or last is None or (not installing and (stamp - last).total_seconds() > RUN_GAP):
+			installing = False
 			found.append({"start": stamp, "title": text.strip("- ") if marker else "", "lines": []})
 		last = stamp
 		if not marker:
 			found[-1]["lines"].append((stamp, text))
+		if re.match(r"Installing \d+ package\(s\)", text):
+			installing = True
+		elif text.startswith(("Upgrade finished", "opkg upgrade failed", "Unexpected error")):
+			installing = False
 	return found
 
 
@@ -52,7 +60,7 @@ def summarize(run):
 			match = pattern.match(text)
 			if match:
 				entry["code"] = code
-				entry["args"] = [int(value) if value.isdigit() else value for value in match.groups()]
+				entry["args"] = [int(value) if value.lstrip("-").isdigit() else value for value in match.groups()]
 		match = IMAGE.match(text)
 		if match:
 			entry["image"] = (match[1], f"{match[4]}.{match[3]}.{match[2]}")

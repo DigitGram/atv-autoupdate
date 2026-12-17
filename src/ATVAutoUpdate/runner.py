@@ -95,7 +95,7 @@ def opkg(*args, answer=None, timeout=600):
 	# Some opkg builds ask whether to replace a modified config file. `answer` is openATV's
 	# "overwrite config files" setting, given once for every possible question.
 	try:
-		proc = subprocess.run([OPKG, *args], input=f"{answer}\n" * 100 if answer else "", capture_output=True, text=True, timeout=timeout)
+		proc = subprocess.run([OPKG, *args], input=f"{answer}\n" * 100 if answer else "", capture_output=True, text=True, errors="replace", timeout=timeout)
 	except subprocess.TimeoutExpired:  # Stopped by us, reported like any other opkg failure.
 		return 124, f"opkg {args[0]} took longer than {timeout} s and was stopped."
 	return proc.returncode, (proc.stdout + proc.stderr).strip()
@@ -130,8 +130,11 @@ def cmd_run(args):
 
 	rc, out = opkg("update")
 	if rc != 0:
-		# openATV itself carries on when single feeds fail, as long as the main feed is fine.
 		log(f"opkg update reported problems (exit {rc}):\n{out}")
+		# Like openATV: single feeds may fail, but never upgrade with stale lists of the main feed.
+		if not any("Updated source" in line and f"{args.distro}-all" in line for line in out.splitlines()):
+			log("The main feed could not be loaded.")
+			return result("retry", "list_failed", "Could not read the package list")
 
 	rc, out, packages = upgradable()
 	if rc != 0:
@@ -140,7 +143,9 @@ def cmd_run(args):
 
 	hold = set(filter(None, args.hold.split(",")))
 	held = [package for package in packages if held_back(package[0], hold, args.distro)]
-	busybox = [package[0] for package in held if package[0].startswith("busybox")]
+	# enigma2.sh reinstalls only "busybox" itself. Its subpackages stay held, as in openATV, and must not
+	# count as an update, or the box would report "updated" and restart every night.
+	busybox = [package[0] for package in held if package[0] == "busybox"]
 	install = [package for package in packages if package not in held]
 	if held:
 		log("Held back like in openATV's own update: " + ", ".join(package[0] for package in held))
@@ -164,20 +169,31 @@ def cmd_run(args):
 
 	names = [package[0] for package in held]
 	rc = 0
-	with open(INSTALLING_FLAG, "w") as fd:  # Left behind only if the box dies during the upgrade.
-		fd.write(str(int(time.time())))
+	downloaded = True
 	try:
 		if names:
 			rc, out = opkg("flag", "hold", *names)
 			if rc != 0:
 				log(f"opkg flag hold failed (exit {rc}):\n{out}")
 		if rc == 0 and install:
-			rc, out = opkg("upgrade", answer=args.conffiles, timeout=3600)
-			log(out)
+			# Fetch everything first. This may take long on slow lines, and stopping it changes nothing.
+			rc, out = opkg("upgrade", "--download-only", timeout=3600)
+			if rc != 0:
+				downloaded = False
+				log(f"Downloading the updates failed (exit {rc}):\n{out}")
+			else:
+				with open(INSTALLING_FLAG, "w") as fd:  # Left behind only if the box dies during the upgrade.
+					fd.write(str(int(time.time())))
+				log(f"Installing {len(install)} package(s).")
+				# No time limit: killing opkg while it installs leaves the box half upgraded.
+				rc, out = opkg("upgrade", answer=args.conffiles, timeout=None)
+				log(out)
 	finally:
 		if names:
 			opkg("flag", "ok", *names)
 		remove_file(INSTALLING_FLAG)
+	if not downloaded:
+		return result("retry", "download_failed", "Downloading the updates failed")
 	if rc != 0:
 		log(f"opkg upgrade failed (exit {rc}).")
 		return result("error", "upgrade_failed", f"opkg upgrade failed (exit {rc})", [rc], shown)

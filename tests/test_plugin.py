@@ -617,6 +617,21 @@ class PluginTest(unittest.TestCase):
 		self.assertIn("The receiver is in use.", " ".join(lines))
 		self.assertEqual(plugin.reasonFromText("The receiver is in use."), {"code": "in_use"})
 
+	def test_overview_reads_a_negative_exit_code(self):
+		self.assertIn("exit code -9", " ".join(self.overview("2026-12-16 03:00:10 opkg upgrade failed (exit -9).\n")))
+
+	def test_overview_keeps_a_long_installation_together(self):
+		lines = self.overview("2026-12-16 03:00:00 --- Update run ---\n"
+			"2026-12-16 03:00:10 120 update(s) available:\n"
+			"2026-12-16 03:01:00 Installing 120 package(s).\n"
+			"2026-12-16 04:30:00 Upgrade finished, 120 package(s) updated.\n")
+		self.assertEqual(len(lines), 1)
+		self.assertIn("120 packages updated.", lines[0])
+
+	def test_overview_translates_every_reason_the_runner_gives(self):
+		for message in ("Feed traffic light is unknown", "Could not read the package list", "Downloading the updates failed"):
+			self.assertIn("code", plugin.reasonFromText(message), message)
+
 	def test_overview_shows_errors_red(self):
 		for line in ("opkg upgrade failed (exit 124).", "Only 12 MB free in flash, need 30 MB.", "Unexpected error: OSError()", "The last update was interrupted.", "250 updates are more than openATV's limit of 200. openATV"):
 			self.assertIn("red:", self.overview(f"2026-12-16 03:00:10 {line}\n")[0])
@@ -722,6 +737,8 @@ class RealLogTest(RunnerBase):
 		self.assertEqual(self.result("--dry-run")["code"], "available")
 		self.assertEqual(self.result("--limit", "1")["args"], [2, 1])
 		self.assertEqual(self.result(FAKE_UPGRADE_RC="3")["args"], [3])
+		self.assertEqual(self.result(FAKE_DOWNLOAD_RC="1")["code"], "download_failed")
+		self.assertEqual(self.result(FAKE_UPDATE_RC="1")["code"], "list_failed")
 		self.assertEqual(self.result(ATVAU_MIN_FREE_MB="999999999")["code"], "low_flash")
 		self.assertEqual(self.result(ATVAU_MIN_FREE_MB="1", ATVAU_INSTALLING="/nonexistent/flag")["code"], "unexpected")
 		(self.dir / "upgradable").write_text("")

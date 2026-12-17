@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ATVAutoUpdate\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-17 04:37+0100\n"
+"POT-Creation-Date: 2026-12-17 05:25+0100\n"
 "Language: fr\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -67,6 +67,9 @@ msgstr "Impossible de lire le feu du feed."
 
 msgid "The package list could not be read."
 msgstr "Impossible de lire la liste des paquets."
+
+msgid "The updates could not be downloaded."
+msgstr "Impossible de télécharger les mises à jour."
 
 msgid "No updates available."
 msgstr "Aucune mise à jour disponible."

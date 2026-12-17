@@ -136,6 +136,8 @@ def describe(result):
 		text = _("The feed traffic light is %s.") % _(LIGHTS[args[0]]) if args[0] in LIGHTS else _("The feed traffic light could not be read.")
 	elif code == "list_failed":
 		text = _("The package list could not be read.")
+	elif code == "download_failed":
+		text = _("The updates could not be downloaded.")
 	elif code == "uptodate":
 		text = _("No updates available.")
 	elif code == "available":
@@ -619,7 +621,7 @@ RUN_TITLES = {
 
 
 GREEN, GREY, YELLOW, RED = 0x60C060, 0xA0A0A0, 0xF0C040, 0xFF6060
-COLORS = {"updated": GREEN, "uptodate": GREY, "available": YELLOW, "light": YELLOW, "list_failed": YELLOW, "skipped": YELLOW}  # The rest is red.
+COLORS = {"updated": GREEN, "uptodate": GREY, "available": YELLOW, "light": YELLOW, "list_failed": YELLOW, "download_failed": YELLOW, "skipped": YELLOW}  # The rest is red.
 OVERVIEW_INDENT = 19  # Characters. The console layout shows about 75 per line.
 OVERVIEW_WIDTH = 50
 
@@ -637,9 +639,12 @@ def reasonFromText(text):
 	for code, reason in REASONS.items():
 		if text == reason:
 			return {"code": code}
-	for light in LIGHTS:
+	for light in (*LIGHTS, "unknown"):
 		if text == f"Feed traffic light is {light}":
 			return {"code": "light", "args": [light]}
+	for code, message in (("list_failed", "Could not read the package list"), ("download_failed", "Downloading the updates failed")):
+		if text == message:
+			return {"code": code}
 	return {"message": text}
 
 
