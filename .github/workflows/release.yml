@@ -25,4 +25,5 @@ jobs:
           TAG: ${{ github.event.release.tag_name }}
         run: |
           ./build.sh
-          gh release upload "$TAG" dist/enigma2-plugin-extensions-atvautoupdate_*_all.ipk --clobber
+          cp dist/enigma2-plugin-extensions-atvautoupdate_*_all.ipk dist/atvautoupdate.ipk  # A name that never changes.
+          gh release upload "$TAG" dist/*.ipk --clobber
