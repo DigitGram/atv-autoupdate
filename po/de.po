@@ -198,6 +198,25 @@ msgstr "Update-Lauf"
 msgid "Test run"
 msgstr "Testlauf"
 
+#, python-format
+msgid "No updates available since %s."
+msgstr "Keine Updates seit %s"
+
+#, python-format
+msgid "openATV %(version)s, build of %(date)s"
+msgstr "openATV %(version)s vom %(date)s"
+
+#, python-format
+msgid "Duration: %s"
+msgstr "Dauer: %s"
+
+#, python-format
+msgid "Restarted: %s"
+msgstr "Neustart: %s"
+
+msgid "No update run yet."
+msgstr "Noch kein Update-Lauf."
+
 msgid "The log is empty."
 msgstr "Das Log ist leer."
 
@@ -206,6 +225,12 @@ msgstr "ATV AutoUpdate Log"
 
 msgid "Close"
 msgstr "Schließen"
+
+msgid "Overview"
+msgstr "Übersicht"
+
+msgid "Details"
+msgstr "Details"
 
 msgid "Automatic online updates on a schedule"
 msgstr "Automatische Online-Updates nach Zeitplan"

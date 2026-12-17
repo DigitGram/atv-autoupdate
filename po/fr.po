@@ -198,6 +198,25 @@ msgstr "Mise à jour"
 msgid "Test run"
 msgstr "Test"
 
+#, python-format
+msgid "No updates available since %s."
+msgstr "Aucune mise à jour depuis %s"
+
+#, python-format
+msgid "openATV %(version)s, build of %(date)s"
+msgstr "openATV %(version)s du %(date)s"
+
+#, python-format
+msgid "Duration: %s"
+msgstr "Durée : %s"
+
+#, python-format
+msgid "Restarted: %s"
+msgstr "Redémarrage : %s"
+
+msgid "No update run yet."
+msgstr "Aucune exécution pour l'instant."
+
 msgid "The log is empty."
 msgstr "Le journal est vide."
 
@@ -206,6 +225,12 @@ msgstr "Journal ATV AutoUpdate"
 
 msgid "Close"
 msgstr "Fermer"
+
+msgid "Overview"
+msgstr "Aperçu"
+
+msgid "Details"
+msgstr "Détails"
 
 msgid "Automatic online updates on a schedule"
 msgstr "Mises à jour en ligne automatiques planifiées"

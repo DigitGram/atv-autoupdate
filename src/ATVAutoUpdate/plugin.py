@@ -4,6 +4,7 @@ from os import remove, replace
 from os.path import dirname, exists, join
 from shlex import quote
 from sys import maxsize
+from textwrap import wrap
 from time import localtime, strftime, time
 
 from enigma import eActionMap, eStreamServer, eTimer, getDesktop
@@ -25,6 +26,7 @@ from Screens.Setup import Setup
 from Screens.Standby import QUIT_REBOOT, QUIT_SHUTDOWN, Standby, TryQuitMainloop
 
 from . import N_, PluginLanguageDomain, _, ngettext
+from .history import overview, runs
 from .schedule import DAY_PRESETS, current_slot, next_slot
 
 VERSION = "0.1.0"
@@ -575,34 +577,74 @@ RUN_TITLES = {
 }
 
 
-def logText(path=LOG_FILE, keep=400):
-	"""The log grouped into runs, newest run first, each with a date header."""
+GREEN, GREY, YELLOW, RED = 0x60C060, 0xA0A0A0, 0xF0C040, 0xFF6060
+COLORS = {"updated": GREEN, "uptodate": GREY, "available": YELLOW, "light": YELLOW, "list_failed": YELLOW, "skipped": YELLOW}  # The rest is red.
+OVERVIEW_INDENT = 19  # Characters. The console layout shows about 75 per line.
+OVERVIEW_WIDTH = 50
+
+
+def readLog():
 	try:
-		with open(path) as fd:
-			lines = fd.read().splitlines()[-keep:]
+		with open(LOG_FILE) as fd:
+			return fd.read().splitlines()
 	except OSError:
-		lines = []
-	blocks = []
-	for line in lines:
-		try:
-			stamp = datetime.strptime(line[:19], "%Y-%m-%d %H:%M:%S")
-		except ValueError:
-			continue
-		text = line[20:]
-		marker = text.startswith("---")
-		if marker or not blocks or (stamp - blocks[-1]["last"]).total_seconds() > 900:
-			blocks.append({"start": stamp, "last": stamp, "title": "", "lines": []})
-		block = blocks[-1]
-		block["last"] = stamp
-		if marker:
-			title = text.strip("- ")
-			block["title"] = _(RUN_TITLES[title]) if title in RUN_TITLES else title
-		else:
-			block["lines"].append(f"   {stamp:%H:%M:%S}  {text}")
+		return []
+
+
+def reasonFromText(text):
+	"""The logged English reason back as a result that describe() can translate."""
+	for code, reason in REASONS.items():
+		if text == reason:
+			return {"code": code}
+	for light in LIGHTS:
+		if text == f"Feed traffic light is {light}":
+			return {"code": "light", "args": [light]}
+	return {"message": text}
+
+
+def overviewText(foreground=0xFFFFFF):
+	"""The short log: one colored result per night, newest first."""
 	out = []
-	for block in reversed(blocks):
-		out.append(f"{block['start']:%a %d.%m.%Y  %H:%M}  {block['title']}".rstrip())
-		out.extend(block["lines"])
+	for entry in overview(readLog()):
+		result = {"code": entry["code"], "args": entry["args"]}
+		if entry["code"] == "skipped":
+			result["reason"] = reasonFromText(entry["args"][0])
+		text = describe(result)
+		if "since" in entry:
+			text = _("No updates available since %s.") % entry["since"].strftime("%a %d.%m.")
+		if entry["test"]:
+			text = f"{_('Test run')}: {text}"
+		details = []
+		if entry["code"] == "updated":
+			if entry["image"]:
+				details.append(_("openATV %(version)s, build of %(date)s") % {"version": entry["image"][0], "date": entry["image"][1]})
+			times = []
+			if entry["seconds"] is not None:
+				minutes, seconds = divmod(entry["seconds"], 60)
+				times.append(_("Duration: %s") % (f"{minutes} min {seconds} s" if minutes else f"{seconds} s"))
+			if entry["restarted"]:
+				times.append(_("Restarted: %s") % entry["restarted"].strftime("%H:%M"))
+			if times:
+				details.append(", ".join(times))
+		lines = wrap(text, OVERVIEW_WIDTH)
+		out.append(f"{color(foreground)}{entry['start'].strftime('%a %d.%m.  %H:%M').ljust(OVERVIEW_INDENT)}{color(COLORS.get(entry['code'], RED))}{lines[0]}")
+		out.extend(" " * OVERVIEW_INDENT + line for line in lines[1:])
+		out.extend(f"{color(foreground)}{' ' * OVERVIEW_INDENT}{line}" for line in details)
+		out.append("")
+	return "\n".join(out).rstrip() or _("No update run yet.")
+
+
+def color(rgb):
+	return f"\\c00{rgb & 0xFFFFFF:06x}"  # openATV's code for the text color, valid until the next one.
+
+
+def logText(keep=400):
+	"""The whole log grouped into runs, newest run first, each with a date header."""
+	out = []
+	for run in reversed(runs(readLog()[-keep:])):
+		title = _(RUN_TITLES[run["title"]]) if run["title"] in RUN_TITLES else run["title"]
+		out.append(f"{run['start']:%a %d.%m.%Y  %H:%M}  {title}".rstrip())
+		out.extend(f"   {stamp:%H:%M:%S}  {text}" for stamp, text in run["lines"])
 		out.append("")
 	return "\n".join(out).rstrip() or _("The log is empty.")
 
@@ -614,7 +656,8 @@ class AutoUpdateLog(Screen):
 		Screen.__init__(self, session)
 		self.skinName = ["ATVAutoUpdateLog", "Console"]
 		self.setTitle(_("ATV AutoUpdate log"))
-		self["text"] = ScrollLabel(logText())
+		self.details = False
+		self["text"] = ScrollLabel()
 		self["key_red"] = StaticText(_("Close"))
 		self["key_green"] = StaticText()
 		self["key_yellow"] = StaticText()
@@ -623,11 +666,21 @@ class AutoUpdateLog(Screen):
 			"ok": self.close,
 			"cancel": self.close,
 			"red": self.close,
+			"yellow": self.toggleDetails,
 			"up": self["text"].pageUp,
 			"down": self["text"].pageDown,
 			"left": self["text"].pageUp,
 			"right": self["text"].pageDown,
 		}, -1)
+		self.onLayoutFinish.append(self.showLog)
+
+	def showLog(self):
+		self["key_yellow"].setText(_("Overview") if self.details else _("Details"))
+		self["text"].setText(logText() if self.details else overviewText(self["text"].getForegroundColor()))
+
+	def toggleDetails(self):
+		self.details = not self.details
+		self.showLog()
 
 
 def sessionStart(reason, session=None, **kwargs):

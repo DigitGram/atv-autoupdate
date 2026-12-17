@@ -66,7 +66,7 @@ The settings page is openATV's own setup screen, so it follows the active skin. 
 
 To change texts or add a language, edit `src/ATVAutoUpdate/plugin.py` or `setup.xml`, run `po/update-pot.sh` and translate the new entries in `po/<language>.po` (by hand, or with `tools/fill_po.py` and a JSON table). `build.sh` compiles them.
 
-The log (blue button **More > Show log**) opens in the skin's console layout, grouped by run with the newest run first.
+The log (blue button **More > Show log**) opens with a short overview: one entry per night with the result in color, the new openATV build and the time of the restart. The yellow button switches to the full log, grouped by run with the newest run first. Both use the skin's console layout.
 
 ![The log, newest run first](docs/screenshots/log.png)
 
@@ -83,7 +83,7 @@ The icons (100x40 for HD skins, 150x60 for Full HD skins) are drawn by `tools/ma
 
 ## Development
 
-`src/ATVAutoUpdate/schedule.py` and `runner.py` have no Enigma2 imports and are tested locally. `plugin.py` is tested against small stand-ins for the Enigma2 modules it uses (see `tests/test_plugin.py`). The real test is on a receiver.
+`src/ATVAutoUpdate/schedule.py`, `history.py` and `runner.py` have no Enigma2 imports and are tested locally. `plugin.py` is tested against small stand-ins for the Enigma2 modules it uses (see `tests/test_plugin.py`). The real test is on a receiver.
 
 ```sh
 python3 -m pyflakes src tests tools

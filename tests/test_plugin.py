@@ -149,7 +149,9 @@ class FakeConsole:
 
 install_stubs()
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 import ATVAutoUpdate.plugin as plugin  # noqa: E402
+from test_runner import RunnerBase  # noqa: E402
 
 Standby = sys.modules["Screens.Standby"]
 WED_0310 = datetime(2026, 12, 16, 3, 10).timestamp()  # Wednesday, default slot is Wednesday 03:00.
@@ -543,13 +545,66 @@ class PluginTest(unittest.TestCase):
 			"2026-12-16 03:00:05 Update due, waiting: The receiver is in use.\n"
 			"2026-12-16 03:21:25 --- Update run ---\n"
 			"2026-12-16 03:21:29 No updates available.\n")
-		lines = plugin.logText(plugin.LOG_FILE).splitlines()
+		lines = plugin.logText().splitlines()
 		self.assertTrue(lines[0].startswith(datetime(2026, 12, 16).strftime("%a 16.12.2026  03:21")))
 		self.assertTrue(lines[0].endswith("Update run"))
 		self.assertEqual(lines[1], "   03:21:29  No updates available.")
 		self.assertEqual(lines[3], datetime(2026, 12, 16).strftime("%a 16.12.2026  03:00"))
 		self.assertTrue(lines[6].endswith("Test run"))
 		self.assertEqual(lines[7], "   00:09:30  Traffic light for vuuno4kse: green")
+
+	def overview(self, log):
+		Path(plugin.LOG_FILE).write_text(log)
+		colors = {f"\\c00{value:06x}": name for name, value in (("", 0xFFFFFF), ("green:", plugin.GREEN), ("grey:", plugin.GREY), ("yellow:", plugin.YELLOW), ("red:", plugin.RED))}
+		text = plugin.overviewText()
+		for code, name in colors.items():
+			text = text.replace(code, name)
+		self.assertNotIn("\\c", text)
+		return [" ".join(line.split()) for line in text.split("\n") if line]
+
+	def test_overview_shows_the_update(self):
+		day = datetime(2026, 12, 17).strftime("%a")
+		self.assertEqual(self.overview(
+			"2026-12-17 03:00:21 --- Update run ---\n"
+			"2026-12-17 03:00:22 Traffic light for vuuno4kse: green\n"
+			"2026-12-17 03:00:28 27 update(s) available:\n"
+			"2026-12-17 03:00:28 openatv-version-info 8.0.1-20261215 -> 8.0.1-20261216\n"
+			"2026-12-17 03:00:46 Downl Adding system startup for /etc/init.d/dmxcsa.\n"
+			"2026-12-17 03:00:46 Upgrade finished, 27 package(s) updated.\n"
+			"2026-12-17 03:00:46 The update took 0 min 25 s.\n"
+			"2026-12-17 03:00:46 Restarting the receiver after the update.\n"
+			"2026-12-17 03:01:35 Started after the update reboot, back to standby.\n"
+			"2026-12-17 03:21:11 Started after the update reboot, back to standby.\n"), [
+			f"{day} 17.12. 03:00 green:27 packages updated.",
+			"openATV 8.0.1, build of 16.12.2026",
+			"Duration: 25 s, Restarted: 03:01"])
+
+	def test_overview_joins_quiet_nights(self):
+		quiet = "2026-12-{0} 03:00:21 --- Update run ---\n2026-12-{0} 03:00:29 No updates available.\n"
+		test = "2026-12-12 20:00:00 --- Update run (test mode) ---\n2026-12-12 20:00:05 3 update(s) available:\n"
+		first, last = (datetime(2026, 12, day).strftime("%a %d.%m.") for day in (10, 14))
+		self.assertEqual(self.overview(quiet.format(10) + test + quiet.format(13) + quiet.format(14)), [f"{last} 03:00 grey:No updates available since {first}."])
+		self.assertTrue(self.overview(quiet.format(10) + test)[0].endswith("yellow:Test run: 3 updates available."))  # Just checked by hand.
+
+	def test_overview_keeps_the_last_word_of_a_night(self):
+		red = "2026-12-16 0{0}:00:21 --- Update run ---\n2026-12-16 0{0}:00:22 Traffic light for x: red\n"
+		night = red.format(3) + red.format(4)
+		self.assertEqual(len(self.overview(night)), 1)
+		self.assertTrue(self.overview(night)[0].endswith("yellow:The feed traffic light is red."))
+		given_up = self.overview(night + "2026-12-16 06:00:10 No update in the time window (Feed traffic light is red).\n")
+		self.assertIn("yellow:No update in the time window.", given_up[0])
+		self.assertIn("The feed traffic light is red.", " ".join(given_up))
+		self.assertEqual(len([line for line in given_up if "16.12." in line]), 1)
+
+	def test_overview_translates_the_reason(self):
+		lines = self.overview("2026-12-16 06:00:10 No update in the time window (The receiver is in use.).\n")
+		self.assertIn("The receiver is in use.", " ".join(lines))
+		self.assertEqual(plugin.reasonFromText("The receiver is in use."), {"code": "in_use"})
+
+	def test_overview_shows_errors_red(self):
+		for line in ("opkg upgrade failed (exit 124).", "Only 12 MB free in flash, need 30 MB.", "Unexpected error: OSError()", "The last update was interrupted.", "250 updates are more than openATV's limit of 200. openATV"):
+			self.assertIn("red:", self.overview(f"2026-12-16 03:00:10 {line}\n")[0])
+		self.assertEqual(self.overview("garbage\n"), ["No update run yet."])
 
 
 	def test_icon_follows_skin_resolution(self):
@@ -568,6 +623,28 @@ class PluginTest(unittest.TestCase):
 		self.assertIn("License: GPL-2.0-or-later", text)
 		self.assertIn("Receiver: Vu+ Uno4K SE", text)
 		self.assertIn("Image: OpenATV 7.6.0", text)
+
+
+class RealLogTest(RunnerBase):
+	"""Feeds what runner.py really writes into the overview, so the two cannot drift apart."""
+
+	def result(self, *args, **env):
+		(self.dir / "log").unlink(missing_ok=True)
+		self.run_runner("run", "--box", "x", *args, **env)
+		with mock.patch.object(plugin, "LOG_FILE", str(self.dir / "log")):
+			return plugin.overview(plugin.readLog())[0]
+
+	def test_every_result_of_the_runner_is_recognized(self):
+		self.assertEqual((self.result()["code"], self.result()["args"]), ("updated", [2]))
+		self.assertEqual(self.result("--dry-run")["code"], "available")
+		self.assertEqual(self.result("--limit", "1")["args"], [2, 1])
+		self.assertEqual(self.result(FAKE_UPGRADE_RC="3")["args"], [3])
+		self.assertEqual(self.result(ATVAU_MIN_FREE_MB="999999999")["code"], "low_flash")
+		self.assertEqual(self.result(ATVAU_MIN_FREE_MB="1", ATVAU_INSTALLING="/nonexistent/flag")["code"], "unexpected")
+		(self.dir / "upgradable").write_text("")
+		self.assertEqual(self.result()["code"], "uptodate")
+		self.setLight("rot.png")
+		self.assertEqual(self.result()["args"], ["red"])
 
 
 if __name__ == "__main__":
