@@ -30,7 +30,7 @@ from . import N_, PluginLanguageDomain, _, ngettext
 from .history import overview, runs
 from .schedule import DAY_PRESETS, current_slot, next_slot
 
-VERSION = "0.1.0"
+VERSION = "0.3.1"
 AUTHOR = "DigitGram"
 RUNNER = join(dirname(__file__), "runner.py")
 STATE_FILE = "/etc/enigma2/atvautoupdate.state"
