@@ -843,7 +843,18 @@ class AutoUpdateSetup(Setup):
 		self.setFootnote(_("Checking the feed, please wait..."))
 		updater.startRun(None, dryRun=True, callback=self.checkDone)
 
+	def closedMeanwhile(self, result):
+		"""A run can outlast this screen. openATV empties a closed screen, so the result goes on the TV."""
+		if getattr(self, "session", None):
+			return False
+		Tools.Notifications.AddPopup(describe(result), MessageBox.TYPE_INFO, -1, "ATVAutoUpdate")
+		if result["status"] == "updated" and cfg.reboot.value:
+			updater.rebootPending = True  # Nobody left to ask, so restart in the next standby.
+		return True
+
 	def checkDone(self, result):
+		if self.closedMeanwhile(result):
+			return
 		self.selectionChanged()
 		text = describe(result)
 		if result["packages"]:
@@ -876,6 +887,8 @@ class AutoUpdateSetup(Setup):
 			updater.startRun(None, dryRun=False, callback=self.updateDone)
 
 	def updateDone(self, result):
+		if self.closedMeanwhile(result):
+			return
 		self.selectionChanged()
 		if result["status"] == "updated":
 			self.session.openWithCallback(self.rebootConfirmed, MessageBox, describe(result) + "\n\n" + _("Restart the receiver now?"), MessageBox.TYPE_YESNO)

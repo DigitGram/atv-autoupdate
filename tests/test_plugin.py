@@ -138,7 +138,7 @@ def install_stubs():
 	module("Screens")
 	module("Screens.Standby", inStandby=None, inTryQuitMainloop=False, QUIT_SHUTDOWN=1, QUIT_REBOOT=2, QUIT_RESTART=3, Standby=StandbyScreen, TryQuitMainloop=TryQuit)
 	module("Screens.ChoiceBox", ChoiceBox=object)
-	module("Screens.MessageBox", MessageBox=types.SimpleNamespace(TYPE_WARNING=2, TYPE_YESNO=1))
+	module("Screens.MessageBox", MessageBox=types.SimpleNamespace(TYPE_WARNING=2, TYPE_YESNO=1, TYPE_INFO=1))
 	module("Screens.InfoBar", InfoBar=INFOBAR)
 	module("Screens.Screen", Screen=type("Screen", (), {}))
 	module("Screens.Setup", Setup=type("Setup", (), {}))
@@ -866,6 +866,20 @@ class PluginTest(unittest.TestCase):
 		self.assertIn("Image: OpenATV 7.6.0", text)
 
 
+class ClosedScreenTest(PluginTest):
+	""""Check now" and "Update now" can finish after their screen is gone."""
+
+	def test_the_result_still_reaches_the_tv(self):
+		updater = self.make()
+		mock.patch.object(plugin, "updater", updater).start()
+		screen = plugin.AutoUpdateSetup.__new__(plugin.AutoUpdateSetup)  # Closed: no session, no widgets.
+		screen.checkDone({"status": "available", "code": "available", "args": [1], "packages": []})
+		self.assertFalse(updater.rebootPending)
+		screen.updateDone({"status": "updated", "code": "updated", "args": [1], "packages": []})
+		self.assertTrue(updater.rebootPending)
+		self.assertEqual([popup[0] for popup in POPUPS], ["1 update available.", "1 package updated."])
+
+
 class BackupTest(PluginTest):
 	"""A backup comes before the install, and without one nothing is installed."""
 
@@ -1033,6 +1047,7 @@ class SelfCheckTest(PluginTest):
 for name in [name for name in vars(PluginTest) if name.startswith("test_")]:
 	setattr(BackupTest, name, None)
 	setattr(SelfCheckTest, name, None)
+	setattr(ClosedScreenTest, name, None)
 
 
 class RealLogTest(RunnerBase):
