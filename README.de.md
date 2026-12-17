@@ -73,6 +73,10 @@ Update:** Fehlt ein Laufwerk mit genug Platz oder schlägt die Sicherung fehl, w
 es. Aufbewahrt werden die letzten drei (1 bis 5, wie du willst). Gelöscht werden nur Backups, die das Plugin selbst
 angelegt hat. Zurückgespielt wird von Hand mit openATVs Flash-Werkzeug.
 
+Die Backups liegen im Ordner `images` des Laufwerks, zum Beispiel `/media/hdd/images`. **Automatisch** nimmt zuerst die
+Festplatte, dann einen USB-Stick. Du kannst auch ein Laufwerk fest wählen; fehlt es oder ist es voll, wird nichts
+installiert.
+
 Während der Installation:
 
 - opkg wird nie mittendrin abgebrochen, egal wie lange es dauert.
@@ -133,6 +137,7 @@ Das Protokoll liegt hinter der blauen Taste, **Mehr > Log anzeigen**. Die gelbe 
 - **Tage und Uhrzeit:** täglich, Montag bis Freitag, am Wochenende oder die angehakten Tage. Vorgabe: täglich um 03:00.
 - **Zeitfenster:** wie lange nach der Startzeit noch ein Update beginnen darf.
 - **Backup vor jedem Update:** ab Werk aus.
+- **Laufwerk für Backups:** ab Werk automatisch.
 - **Nach Updates im Standby neu starten:** ab Werk an.
 - **Für Updates aus Deep-Standby wecken:** für Receiver, die nachts ganz ausgeschaltet sind.
 - **Probleme auf dem Fernseher anzeigen:** ein fehlgeschlagenes oder unterbrochenes Update, ein Fund des Selbstchecks oder vier Wochen ohne erfolgreiches Update.

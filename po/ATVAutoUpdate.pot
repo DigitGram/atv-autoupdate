@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ATVAutoUpdate\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-17 19:45+0100\n"
+"POT-Creation-Date: 2026-12-17 19:39+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -17,6 +17,13 @@ msgstr ""
 "Content-Type: text/plain; charset=CHARSET\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
+
+msgid "Automatic"
+msgstr ""
+
+#, python-format
+msgid "%s (not connected)"
+msgstr ""
 
 msgid "Every day"
 msgstr ""
@@ -127,7 +134,7 @@ msgstr[1] ""
 msgid "Not enough free flash memory (%d MB)."
 msgstr ""
 
-msgid "No hard disk or USB stick has room for the backup, so nothing was installed."
+msgid "The backup drive is missing or full, so nothing was installed."
 msgstr ""
 
 msgid "The backup failed, so nothing was installed."
@@ -378,6 +385,12 @@ msgid "Backup before updates"
 msgstr ""
 
 msgid "Saves openATV's own image backup before updates are installed. No backup, no update. Restoring is done by hand with openATV's software manager."
+msgstr ""
+
+msgid "Backup drive"
+msgstr ""
+
+msgid "Where the backups go. Automatic takes the hard disk first, then a USB stick."
 msgstr ""
 
 msgid "Backups to keep"

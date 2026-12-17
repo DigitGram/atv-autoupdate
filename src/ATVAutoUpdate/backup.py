@@ -14,17 +14,24 @@ SKIP = ("net", "autofs", "upnp")
 MIN_BYTES = 10 * 1024 * 1024  # A smaller zip is not a backup.
 
 
-def findDrive():
-	"""The mounted disk or stick the backup goes to, or "". /media/hdd comes first."""
+def drives():
+	"""The mounted disks and sticks, /media/hdd and /media/usb first."""
 	try:
 		names = sorted(listdir(MEDIA), key=lambda name: (name != "hdd", name != "usb", name))
+	except OSError:
+		return []
+	return [join(MEDIA, name) for name in names if name not in SKIP and ismount(realpath(join(MEDIA, name)))]
+
+
+def findDrive(chosen="auto"):
+	"""The drive the backup goes to, or "": the chosen one, or with "auto" the first with room."""
+	try:
 		needed = 2 * disk_usage("/").used  # openATV packs a tar of the flash and zips it next to it.
 	except OSError:
 		return ""
-	for name in names:
-		path = join(MEDIA, name)
+	for path in drives():
 		try:
-			if name not in SKIP and ismount(realpath(path)) and disk_usage(path).free > needed:
+			if chosen in ("auto", path) and disk_usage(path).free > needed:
 				return path
 		except OSError:
 			pass

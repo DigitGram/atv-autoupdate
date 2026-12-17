@@ -70,6 +70,9 @@ it installs anything. It only does so when there is something to install. **No b
 drive with enough room, or the backup fails, nothing is installed and you are told. It keeps the last three (1 to 5,
 your choice) and only ever deletes backups it made itself. Restoring one is done by hand with openATV's flash tool.
 
+The backups are in the `images` folder of the drive, for example `/media/hdd/images`. **Automatic** takes the hard disk
+first, then a USB stick. You can also pick one drive; if it is missing or full, nothing is installed.
+
 While it installs:
 
 - opkg is never stopped halfway, however long it takes.
@@ -128,6 +131,7 @@ The log is behind the blue button, **More > Show log**. The yellow button switch
 - **Days and time:** every day, Monday to Friday, the weekend, or the days you tick. The default is every day at 03:00.
 - **Time window:** how long after the start time an update may still begin.
 - **Backup before updates:** off by default.
+- **Backup drive:** automatic by default.
 - **Restart in standby after updates:** on by default.
 - **Wake from deep standby for updates:** for receivers that are switched off completely at night.
 - **Show problems on the TV:** a failed or interrupted update, a finding of the self-check, or four weeks without a successful update.

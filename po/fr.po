@@ -3,12 +3,19 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ATVAutoUpdate\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-17 19:45+0100\n"
+"POT-Creation-Date: 2026-12-17 19:37+0100\n"
 "Language: fr\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+msgid "Automatic"
+msgstr "Automatique"
+
+#, python-format
+msgid "%s (not connected)"
+msgstr "%s (non connecté)"
 
 msgid "Every day"
 msgstr "Tous les jours"
@@ -119,8 +126,8 @@ msgstr[1] "%d paquets mis à jour."
 msgid "Not enough free flash memory (%d MB)."
 msgstr "Pas assez de mémoire flash libre (%d Mo)."
 
-msgid "No hard disk or USB stick has room for the backup, so nothing was installed."
-msgstr "Aucun disque dur ni clé USB n'a assez de place pour la sauvegarde. Rien n'a donc été installé."
+msgid "The backup drive is missing or full, so nothing was installed."
+msgstr "Le support de sauvegarde est absent ou plein, rien n'a donc été installé."
 
 msgid "The backup failed, so nothing was installed."
 msgstr "La sauvegarde a échoué. Rien n'a donc été installé."
@@ -383,6 +390,12 @@ msgstr "Sauvegarde avant les mises à jour"
 
 msgid "Saves openATV's own image backup before updates are installed. No backup, no update. Restoring is done by hand with openATV's software manager."
 msgstr "Enregistre la sauvegarde d'image d'openATV avant d'installer les mises à jour. Sans sauvegarde, pas de mise à jour. La restauration se fait à la main avec le gestionnaire de logiciels d'openATV."
+
+msgid "Backup drive"
+msgstr "Support de sauvegarde"
+
+msgid "Where the backups go. Automatic takes the hard disk first, then a USB stick."
+msgstr "Où sont enregistrées les sauvegardes. En automatique, le disque dur est pris en premier, puis une clé USB."
 
 msgid "Backups to keep"
 msgstr "Sauvegardes conservées"

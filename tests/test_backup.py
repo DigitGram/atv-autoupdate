@@ -51,6 +51,9 @@ class BackupFilesTest(unittest.TestCase):
 				self.assertEqual(backup.findDrive(), str(media / "hdd"))
 				with mock.patch.object(backup, "disk_usage", lambda path: types.SimpleNamespace(used=500, free=900)):
 					self.assertEqual(backup.findDrive(), "")
+				self.assertEqual(backup.findDrive(str(media / "usb")), str(media / "usb"))  # Chosen over the hard disk.
+				self.assertEqual(backup.findDrive(str(media / "gone")), "")  # Never another one instead.
+				self.assertEqual(backup.drives(), [str(media / "hdd"), str(media / "usb")])
 
 
 class Screen76:

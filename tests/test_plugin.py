@@ -77,6 +77,24 @@ class Value:
 		pass
 
 
+class Selection(Value):
+	"""As openATV's ConfigSelection: a saved value that is no choice turns into the first one."""
+	saved_value = None
+
+	def __init__(self, default=None, choices=None, **kwargs):
+		super().__init__(default)
+		self.setChoices(choices or [], default)
+
+	def setChoices(self, choices, default=None):
+		self.choices = [choice[0] if isinstance(choice, tuple) else choice for choice in choices]
+
+	def load(self):
+		if self.saved_value is None:
+			self.value = self.default
+		else:
+			self.value = self.saved_value if self.saved_value in self.choices else self.choices[0]
+
+
 class Clock(Value):
 	def __init__(self, default):
 		t = localtime(default)
@@ -144,7 +162,7 @@ def install_stubs():
 	module("Screens.Setup", Setup=type("Setup", (), {}))
 	module("Components")
 	module("Components.ActionMap", ActionMap=object)
-	module("Components.config", ConfigClock=Clock, ConfigSelection=Value, ConfigSubsection=Section, ConfigYesNo=Value, config=config, configfile=mock.Mock(), getConfigListEntry=lambda *a: a)
+	module("Components.config", ConfigClock=Clock, ConfigSelection=Selection, ConfigSubsection=Section, ConfigYesNo=Value, config=config, configfile=mock.Mock(), getConfigListEntry=lambda *a: a)
 	module("Components.ConfigList", ConfigListScreen=type("ConfigListScreen", (), {}))
 	module("Components.Console", Console=FakeConsole)
 	module("Components.HdmiCec", hdmi_cec=types.SimpleNamespace(instance=CEC))
@@ -889,7 +907,7 @@ class BackupTest(PluginTest):
 		self.addCleanup(setattr, plugin.cfg.backup, "value", False)
 		self.screens = []
 		self.session.deleteDialog = self.screens.remove
-		mock.patch.object(plugin, "findDrive", lambda: drive).start()
+		mock.patch.object(plugin, "findDrive", lambda chosen: drive).start()
 		mock.patch.object(plugin, "zips", lambda drive: set()).start()
 		mock.patch.object(plugin, "newBackup", lambda drive, before: zip).start()
 		mock.patch.object(plugin, "getsize", lambda path: 180 * 1024 * 1024).start()
@@ -917,6 +935,26 @@ class BackupTest(PluginTest):
 		self.assertNotIn("--dry-run", command)
 		self.assertEqual(self.session.opened, [(TryQuit, 2)])
 		self.assertEqual(plugin.loadState()["backups"], ["/media/hdd/images/new.zip"])
+
+	def test_a_drive_that_is_not_plugged_in_stays_chosen(self):
+		drive = plugin.DriveSelection(default="auto", choices=[("auto", "Automatic")])
+		drive.saved_value = "/media/usb"
+		with mock.patch.object(plugin, "drives", lambda: ["/media/hdd"]):
+			drive.load()
+		self.assertEqual(drive.value, "/media/usb")
+		self.assertEqual(drive.choices, ["auto", "/media/hdd", "/media/usb"])
+
+	def test_the_chosen_drive_is_asked_for_and_named_when_missing(self):
+		updater = self.make()
+		asked = []
+		mock.patch.object(plugin, "findDrive", lambda chosen: asked.append(chosen) or "").start()
+		plugin.cfg.backupDrive.value = "/media/usb"
+		self.addCleanup(setattr, plugin.cfg.backupDrive, "value", "auto")
+		updater.tick()
+		updater.console.answer("available")
+		self.assertEqual(asked, ["/media/usb"])
+		self.assertIn("No drive for the backup: /media/usb is missing or full.", Path(plugin.LOG_FILE).read_text())
+		self.assertEqual(plugin.loadState()["notice"]["code"], "no_backup_drive")
 
 	def test_no_backup_without_updates(self):
 		updater = self.make()

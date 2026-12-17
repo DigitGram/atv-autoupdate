@@ -28,7 +28,7 @@ from Screens.Setup import Setup
 from Screens.Standby import QUIT_REBOOT, QUIT_RESTART, QUIT_SHUTDOWN, Standby, TryQuitMainloop
 
 from . import N_, PluginLanguageDomain, _, ngettext
-from .backup import findDrive, newBackup, prune, writeScript, zips
+from .backup import drives, findDrive, newBackup, prune, writeScript, zips
 from .history import overview, runs
 from .schedule import DAY_PRESETS, current_slot, next_slot
 from .selfcheck import compare, snapshot
@@ -55,6 +55,24 @@ SELFCHECK_DELAY = 5 * 60  # After a start, give services and plugins this long b
 SHUTDOWN_TIMERS = (4, 6, 7, 8)  # openATV's power timers: auto deep standby, deep standby, reboot, restart.
 SUCCESS = ("uptodate", "updated", "available")
 
+class DriveSelection(ConfigSelection):
+	"""The drive for the backups. openATV drops a saved choice it does not know, so a drive that is not
+	plugged in right now has to stay one of the choices."""
+
+	def load(self):
+		if self.saved_value:
+			self.offer(self.saved_value)
+		ConfigSelection.load(self)
+
+	def offer(self, keep):
+		"""The drives mounted now are the choices, plus `keep`."""
+		mounted = drives()
+		choices = [("auto", _("Automatic"))] + [(path, path) for path in mounted]
+		if keep != "auto" and keep not in mounted:
+			choices.append((keep, _("%s (not connected)") % keep))
+		self.setChoices(choices, default="auto")
+
+
 config.plugins.atvautoupdate = ConfigSubsection()
 cfg = config.plugins.atvautoupdate
 cfg.enabled = ConfigYesNo(default=False)
@@ -74,6 +92,7 @@ cfg.wakeup = ConfigYesNo(default=False)
 cfg.notice = ConfigYesNo(default=True)
 cfg.dryrun = ConfigYesNo(default=False)
 cfg.backup = ConfigYesNo(default=False)
+cfg.backupDrive = DriveSelection(default="auto", choices=[("auto", _("Automatic"))])
 cfg.backups = ConfigSelection(default="3", choices=[str(number) for number in range(1, 6)])
 
 updater = None
@@ -184,7 +203,7 @@ def describe(result):
 	elif code == "selfcheck":
 		text = "\n".join(describeProblem(*problem) for problem in args)
 	elif code == "no_backup_drive":
-		text = _("No hard disk or USB stick has room for the backup, so nothing was installed.")
+		text = _("The backup drive is missing or full, so nothing was installed.")
 	elif code == "backup_failed":
 		text = _("The backup failed, so nothing was installed.")
 	elif code == "upgrade_failed":
@@ -658,9 +677,10 @@ class AutoUpdater:
 		if result["status"] != "available":
 			self.runFinished(data, retval, (slot, False, callback))  # Nothing to back up for.
 			return
-		drive = findDrive()
+		chosen = cfg.backupDrive.value
+		drive = findDrive(chosen)
 		if not drive:
-			log("No drive for the backup.")
+			log("No drive for the backup." if chosen == "auto" else f"No drive for the backup: {chosen} is missing or full.")
 			self.backupFailed(slot, "no_backup_drive", "No drive for the backup", callback)
 			return
 		log(f"Creating a backup on {drive} before the update.")
@@ -814,6 +834,7 @@ class AutoUpdateSetup(Setup):
 	"""openATV's own setup screen, so it looks like the rest of the active skin."""
 
 	def __init__(self, session):
+		cfg.backupDrive.offer(cfg.backupDrive.value)  # A stick may have come or gone since the start.
 		Setup.__init__(self, session, "ATVAutoUpdate", plugin="Extensions/ATVAutoUpdate", PluginLanguageDomain=PluginLanguageDomain)
 		self["key_yellow"] = StaticText(_("Check now"))
 		self["key_blue"] = StaticText(_("More"))
@@ -827,8 +848,8 @@ class AutoUpdateSetup(Setup):
 		Setup.selectionChanged(self)
 		self.setFootnote(nextRunText())  # Always visible under the list, follows unsaved changes.
 		current = self["config"].getCurrent()
-		if current and len(current) > 1 and current[1] is cfg.backup:
-			drive = findDrive()
+		if current and len(current) > 1 and current[1] in (cfg.backup, cfg.backupDrive):
+			drive = findDrive(cfg.backupDrive.value)
 			target = _("Backups go to %s.") % join(drive, "images") if drive else _("No suitable drive found.")
 			self["description"].setText(f"{target}\n\n{self['description'].getText()}".strip())
 		if current and len(current) > 1 and current[1] is cfg.enabled:
