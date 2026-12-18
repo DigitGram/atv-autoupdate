@@ -764,6 +764,7 @@ class AutoUpdater:
 
 	def backupFailed(self, slot, code, message, callback):
 		self.busy = False
+		self.closeBackupScreen()
 		self.endJob()
 		result = {"status": "error", "code": code, "message": message, "packages": []}
 		if slot is not None:
