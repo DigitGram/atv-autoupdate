@@ -639,6 +639,11 @@ class PluginTest(unittest.TestCase):
 		updater.tick()
 		self.assertEqual(self.session.opened, [(TryQuit, 1)])
 
+	def test_the_log_with_broken_characters_still_opens(self):
+		Path(plugin.LOG_FILE).write_bytes("2026-12-16 03:00:01 Caf\u00e9\n".encode("latin-1"))
+		with mock.patch.object(plugin, "LOG_FILE", plugin.LOG_FILE):
+			self.assertEqual(len(plugin.readLog()), 1)
+
 	def test_no_wakeup_for_a_removed_plugin(self):
 		plugin.cfg.wakeup.value = True
 		with mock.patch.object(plugin, "RUNNER", "/nonexistent/runner.py"):

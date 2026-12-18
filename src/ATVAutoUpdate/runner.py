@@ -25,31 +25,39 @@ MIN_FREE_MB = int(os.environ.get("ATVAU_MIN_FREE_MB", "30"))
 LOG_KEEP_LINES = 1000
 
 
+def say(text):
+	try:
+		print(text, flush=True)
+	except OSError:  # The plugin that started us is gone (BrokenPipeError).
+		pass
+
+
 def log(text):
 	stamp = time.strftime("%Y-%m-%d %H:%M:%S")
 	lines = [f"{stamp} {line}" for line in str(text).rstrip().splitlines() or [""]]
-	print("\n".join(lines), flush=True)
-	try:
+	try:  # The file first: a run that outlives the GUI has nobody left to read the output.
 		with open(LOG_FILE, "a") as fd:
 			fd.write("\n".join(lines) + "\n")
 	except OSError:
 		pass
+	say("\n".join(lines))
 
 
 def trim_log():
 	try:
-		with open(LOG_FILE) as fd:
+		with open(LOG_FILE, errors="replace") as fd:
 			lines = fd.readlines()
 		if len(lines) > LOG_KEEP_LINES:
-			with open(LOG_FILE, "w") as fd:
+			with open(LOG_FILE + ".tmp", "w") as fd:
 				fd.writelines(lines[-LOG_KEEP_LINES:])
+			os.replace(LOG_FILE + ".tmp", LOG_FILE)  # A power cut never leaves a half log.
 	except OSError:
 		pass
 
 
 def result(status, code, message, args=(), packages=None):
 	"""`message` is English for the log, the plugin translates `code` with `args`."""
-	print("RESULT " + json.dumps({"status": status, "code": code, "args": list(args), "message": message, "packages": packages or []}), flush=True)
+	say("RESULT " + json.dumps({"status": status, "code": code, "args": list(args), "message": message, "packages": packages or []}))
 	return 0
 
 

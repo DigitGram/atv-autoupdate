@@ -6,6 +6,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import unittest.mock
 from pathlib import Path
 
 RUNNER = Path(__file__).resolve().parent.parent / "src" / "ATVAutoUpdate" / "runner.py"
@@ -185,6 +186,38 @@ class OpenATVRulesTest(RunnerBase):
 		self.assertEqual(result["status"], "updated")
 		self.assertNotIn("upgrade", self.calls())
 		self.assertTrue((self.dir / "busybox_flag").exists())
+
+
+class LogTest(unittest.TestCase):
+	def runner(self, folder):
+		spec = importlib.util.spec_from_file_location("runner", RUNNER)
+		runner = importlib.util.module_from_spec(spec)
+		spec.loader.exec_module(runner)
+		runner.LOG_FILE = str(Path(folder) / "log")
+		return runner
+
+	def test_a_log_with_broken_characters_is_trimmed(self):
+		with tempfile.TemporaryDirectory() as folder:
+			runner = self.runner(folder)
+			Path(runner.LOG_FILE).write_bytes(b"2026-12-16 03:00:00 Caf\xe9\n" * (runner.LOG_KEEP_LINES + 5))  # Not UTF-8.
+			runner.trim_log()
+			self.assertEqual(len(Path(runner.LOG_FILE).read_text().splitlines()), runner.LOG_KEEP_LINES)
+			self.assertFalse(Path(runner.LOG_FILE + ".tmp").exists())
+
+	def test_the_line_reaches_the_file_when_the_plugin_is_gone(self):
+		class Closed:
+			def write(self, text):
+				raise BrokenPipeError
+
+			def flush(self):
+				raise BrokenPipeError
+
+		with tempfile.TemporaryDirectory() as folder:
+			runner = self.runner(folder)
+			with unittest.mock.patch.object(sys, "stdout", Closed()):
+				runner.log("Upgrade finished")
+				runner.result("updated", "updated", "1 package(s) updated")  # Must not raise either.
+			self.assertIn("Upgrade finished", Path(runner.LOG_FILE).read_text())
 
 
 class TimeoutTest(unittest.TestCase):

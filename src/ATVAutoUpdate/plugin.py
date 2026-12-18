@@ -982,7 +982,7 @@ OVERVIEW_WIDTH = 50
 
 def readLog():
 	try:
-		with open(LOG_FILE) as fd:
+		with open(LOG_FILE, errors="replace") as fd:
 			return fd.read().splitlines()
 	except OSError:
 		return []
