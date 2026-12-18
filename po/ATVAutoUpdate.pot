@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ATVAutoUpdate\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-17 19:39+0100\n"
+"POT-Creation-Date: 2026-12-18 16:22+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -80,7 +80,7 @@ msgid "red"
 msgstr ""
 
 #, python-format
-msgid "%s no longer runs."
+msgid "%s is no longer running."
 msgstr ""
 
 #, python-format
@@ -176,7 +176,7 @@ msgstr ""
 msgid "Installs openATV online updates automatically on a schedule, only in standby and only when the feed traffic light is green."
 msgstr ""
 
-msgid "It stays within the installed openATV version. To upgrade to a new one, such as 7.6 to 8.0, you still have to flash it yourself."
+msgid "It stays within the installed openATV version. To move to a new version, for example from 7.6 to 8.0, you still have to flash it yourself."
 msgstr ""
 
 #, python-format
@@ -200,12 +200,12 @@ msgstr ""
 msgid ""
 "ATV AutoUpdate was updated to version %s.\n"
 "\n"
-"The new version runs after a GUI restart. Restart the GUI now?"
+"The new version takes effect after a GUI restart. Restart the GUI now?"
 msgstr ""
 
 #, python-format
 msgid ""
-"After the automatic update something is different:\n"
+"Something has changed since the automatic update:\n"
 "%s"
 msgstr ""
 
@@ -284,7 +284,7 @@ msgid "Test run"
 msgstr ""
 
 #, python-format
-msgid "No updates available since %s"
+msgid "Up to date since %s"
 msgstr ""
 
 #, python-format
@@ -336,7 +336,7 @@ msgstr ""
 msgid "Automatic updates"
 msgstr ""
 
-msgid "Installs updates in standby when the feed traffic light is green. A new openATV version, such as 8.0, you still have to flash yourself."
+msgid "Installs updates in standby when the feed traffic light is green. To move to a new openATV version, such as 8.0, you still have to flash it yourself."
 msgstr ""
 
 msgid "Days"
@@ -402,7 +402,7 @@ msgstr ""
 msgid "Restart in standby after updates"
 msgstr ""
 
-msgid "Restarts the receiver after updates so they take effect. This does not switch on the TV or the AV receiver. Never while someone watches TV: it waits for standby and returns to standby afterwards."
+msgid "Restarts the receiver after updates so they take effect. This does not switch on the TV or the AV receiver. It never restarts while someone is watching: it waits for standby and returns to standby afterwards."
 msgstr ""
 
 msgid "Wake from deep standby for updates"
@@ -414,7 +414,7 @@ msgstr ""
 msgid "Show problems on the TV"
 msgstr ""
 
-msgid "Shows a short message once, the next time the receiver is switched on, if an update failed, was interrupted, left something broken or has not worked for four weeks."
+msgid "Shows a short message once, the next time the receiver is switched on, if an update failed, was interrupted or left something broken, or if no update has succeeded for four weeks."
 msgstr ""
 
 msgid "Test mode (install nothing)"

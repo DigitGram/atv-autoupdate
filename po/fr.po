@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ATVAutoUpdate\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-17 19:37+0100\n"
+"POT-Creation-Date: 2026-12-18 16:22+0100\n"
 "Language: fr\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -60,7 +60,7 @@ msgid "An update is still running."
 msgstr "Une mise à jour est encore en cours."
 
 msgid "A shutdown or restart timer is due soon."
-msgstr "Une minuterie d'arrêt ou de redémarrage est imminente."
+msgstr "Un programmateur d'arrêt ou de redémarrage est imminent."
 
 msgid "green"
 msgstr "vert"
@@ -72,7 +72,7 @@ msgid "red"
 msgstr "rouge"
 
 #, python-format
-msgid "%s no longer runs."
+msgid "%s is no longer running."
 msgstr "%s ne fonctionne plus."
 
 #, python-format
@@ -168,7 +168,7 @@ msgstr "Licence : %s"
 msgid "Installs openATV online updates automatically on a schedule, only in standby and only when the feed traffic light is green."
 msgstr "Installe automatiquement les mises à jour en ligne d'openATV selon un planning, uniquement en veille et uniquement quand le feu du feed est au vert."
 
-msgid "It stays within the installed openATV version. To upgrade to a new one, such as 7.6 to 8.0, you still have to flash it yourself."
+msgid "It stays within the installed openATV version. To move to a new version, for example from 7.6 to 8.0, you still have to flash it yourself."
 msgstr "Le plugin reste dans la version d'openATV installée. Pour changer de version, par exemple de 7.6 à 8.0, il faut toujours flasher soi-même."
 
 #, python-format
@@ -195,7 +195,7 @@ msgstr ""
 msgid ""
 "ATV AutoUpdate was updated to version %s.\n"
 "\n"
-"The new version runs after a GUI restart. Restart the GUI now?"
+"The new version takes effect after a GUI restart. Restart the GUI now?"
 msgstr ""
 "ATV AutoUpdate a été mis à jour vers la version %s.\n"
 "\n"
@@ -203,7 +203,7 @@ msgstr ""
 
 #, python-format
 msgid ""
-"After the automatic update something is different:\n"
+"Something has changed since the automatic update:\n"
 "%s"
 msgstr ""
 "Depuis la mise à jour automatique, quelque chose a changé :\n"
@@ -246,7 +246,7 @@ msgstr "Plus"
 
 #, python-format
 msgid "Backups go to %s."
-msgstr "Les sauvegardes vont sur %s."
+msgstr "Les sauvegardes sont enregistrées sur %s."
 
 msgid "No suitable drive found."
 msgstr "Aucun support adapté trouvé."
@@ -288,8 +288,8 @@ msgid "Test run"
 msgstr "Test"
 
 #, python-format
-msgid "No updates available since %s"
-msgstr "Aucune mise à jour depuis %s"
+msgid "Up to date since %s"
+msgstr "À jour depuis %s"
 
 #, python-format
 msgid "Test run: %s"
@@ -340,7 +340,7 @@ msgstr "Mises à jour en ligne automatiques planifiées"
 msgid "Automatic updates"
 msgstr "Mises à jour automatiques"
 
-msgid "Installs updates in standby when the feed traffic light is green. A new openATV version, such as 8.0, you still have to flash yourself."
+msgid "Installs updates in standby when the feed traffic light is green. To move to a new openATV version, such as 8.0, you still have to flash it yourself."
 msgstr "Installe les mises à jour en veille si le feu du feed est vert. Pour changer de version, par exemple de 7.6 à 8.0, il faut toujours flasher soi-même."
 
 msgid "Days"
@@ -383,7 +383,7 @@ msgid "Time window"
 msgstr "Plage horaire"
 
 msgid "How long after the start time an update may still begin. While the receiver is busy or the traffic light is not green, it waits and tries again, then gives up until the next update day."
-msgstr "Délai après l'heure de début pour encore lancer une mise à jour. Si le récepteur est occupé ou le feu n'est pas au vert, le plugin réessaie, puis attend le prochain jour prévu."
+msgstr "Durée après l'heure de début pendant laquelle une mise à jour peut encore commencer. Si le récepteur est occupé ou le feu n'est pas au vert, le plugin réessaie, puis attend le prochain jour prévu."
 
 msgid "Backup before updates"
 msgstr "Sauvegarde avant les mises à jour"
@@ -406,7 +406,7 @@ msgstr "Les anciennes sauvegardes de ce plugin sont supprimées. Vos propres sau
 msgid "Restart in standby after updates"
 msgstr "Redémarrer en veille après les mises à jour"
 
-msgid "Restarts the receiver after updates so they take effect. This does not switch on the TV or the AV receiver. Never while someone watches TV: it waits for standby and returns to standby afterwards."
+msgid "Restarts the receiver after updates so they take effect. This does not switch on the TV or the AV receiver. It never restarts while someone is watching: it waits for standby and returns to standby afterwards."
 msgstr "Redémarre le récepteur après les mises à jour pour qu'elles prennent effet. Le téléviseur et l'ampli AV ne s'allument pas. Jamais pendant que quelqu'un regarde la télé : il attend la veille, puis y retourne."
 
 msgid "Wake from deep standby for updates"
@@ -418,7 +418,7 @@ msgstr "Si le récepteur est complètement éteint (veille profonde) à l'heure 
 msgid "Show problems on the TV"
 msgstr "Afficher les problèmes sur la TV"
 
-msgid "Shows a short message once, the next time the receiver is switched on, if an update failed, was interrupted, left something broken or has not worked for four weeks."
+msgid "Shows a short message once, the next time the receiver is switched on, if an update failed, was interrupted or left something broken, or if no update has succeeded for four weeks."
 msgstr "Affiche une fois un court message, au prochain allumage du récepteur, si une mise à jour a échoué, a été interrompue, a cassé quelque chose ou n'a plus réussi depuis quatre semaines."
 
 msgid "Test mode (install nothing)"

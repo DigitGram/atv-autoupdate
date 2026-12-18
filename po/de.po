@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ATVAutoUpdate\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-17 19:37+0100\n"
+"POT-Creation-Date: 2026-12-18 16:22+0100\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -60,7 +60,7 @@ msgid "An update is still running."
 msgstr "Ein Update läuft noch."
 
 msgid "A shutdown or restart timer is due soon."
-msgstr "Ein Ausschalt- oder Neustart-Timer steht kurz bevor."
+msgstr "Ein Ausschalt- oder Neustarttimer steht kurz bevor."
 
 msgid "green"
 msgstr "grün"
@@ -72,7 +72,7 @@ msgid "red"
 msgstr "rot"
 
 #, python-format
-msgid "%s no longer runs."
+msgid "%s is no longer running."
 msgstr "%s läuft nicht mehr."
 
 #, python-format
@@ -130,7 +130,7 @@ msgid "The backup drive is missing or full, so nothing was installed."
 msgstr "Das Backup-Laufwerk fehlt oder ist voll, daher wurde nichts installiert."
 
 msgid "The backup failed, so nothing was installed."
-msgstr "Die Sicherung ist fehlgeschlagen. Deshalb wurde nichts installiert."
+msgstr "Das Backup ist fehlgeschlagen, daher wurde nichts installiert."
 
 #, python-format
 msgid "Installing the updates failed (opkg exit code %d)."
@@ -168,7 +168,7 @@ msgstr "Lizenz: %s"
 msgid "Installs openATV online updates automatically on a schedule, only in standby and only when the feed traffic light is green."
 msgstr "Installiert die Online-Updates von openATV automatisch nach Zeitplan, nur im Standby und nur, wenn die Feed-Ampel auf Grün steht."
 
-msgid "It stays within the installed openATV version. To upgrade to a new one, such as 7.6 to 8.0, you still have to flash it yourself."
+msgid "It stays within the installed openATV version. To move to a new version, for example from 7.6 to 8.0, you still have to flash it yourself."
 msgstr "Das Plugin bleibt innerhalb der installierten openATV-Version. Für Versionssprünge, z. B. 7.6 auf 8.0, muss man weiterhin selbst flashen."
 
 #, python-format
@@ -195,7 +195,7 @@ msgstr ""
 msgid ""
 "ATV AutoUpdate was updated to version %s.\n"
 "\n"
-"The new version runs after a GUI restart. Restart the GUI now?"
+"The new version takes effect after a GUI restart. Restart the GUI now?"
 msgstr ""
 "ATV AutoUpdate wurde auf Version %s aktualisiert.\n"
 "\n"
@@ -203,7 +203,7 @@ msgstr ""
 
 #, python-format
 msgid ""
-"After the automatic update something is different:\n"
+"Something has changed since the automatic update:\n"
 "%s"
 msgstr ""
 "Seit dem automatischen Update hat sich etwas geändert:\n"
@@ -246,7 +246,7 @@ msgstr "Mehr"
 
 #, python-format
 msgid "Backups go to %s."
-msgstr "Gesichert wird auf %s."
+msgstr "Backups werden in %s gespeichert."
 
 msgid "No suitable drive found."
 msgstr "Kein geeignetes Laufwerk gefunden."
@@ -276,7 +276,7 @@ msgid "Check the traffic light and install all updates now?"
 msgstr "Ampel prüfen und jetzt alle Updates installieren?"
 
 msgid "Backing up and updating, this takes a while..."
-msgstr "Sichern und Aktualisieren, das dauert eine Weile …"
+msgstr "Sichern und Aktualisieren, das dauert eine Weile..."
 
 msgid "Updating, please wait..."
 msgstr "Updates werden installiert, bitte warten..."
@@ -288,8 +288,8 @@ msgid "Test run"
 msgstr "Testlauf"
 
 #, python-format
-msgid "No updates available since %s"
-msgstr "Keine Updates seit %s"
+msgid "Up to date since %s"
+msgstr "Auf dem neuesten Stand seit %s"
 
 #, python-format
 msgid "Test run: %s"
@@ -340,7 +340,7 @@ msgstr "Automatische Online-Updates nach Zeitplan"
 msgid "Automatic updates"
 msgstr "Automatische Updates"
 
-msgid "Installs updates in standby when the feed traffic light is green. A new openATV version, such as 8.0, you still have to flash yourself."
+msgid "Installs updates in standby when the feed traffic light is green. To move to a new openATV version, such as 8.0, you still have to flash it yourself."
 msgstr "Installiert Updates im Standby bei grüner Feed-Ampel. Für Versionssprünge, z. B. 7.6 auf 8.0, muss man weiterhin selbst flashen."
 
 msgid "Days"
@@ -383,7 +383,7 @@ msgid "Time window"
 msgstr "Zeitfenster"
 
 msgid "How long after the start time an update may still begin. While the receiver is busy or the traffic light is not green, it waits and tries again, then gives up until the next update day."
-msgstr "So lange nach der Startzeit darf ein Update noch beginnen. Ist der Receiver beschäftigt oder die Ampel nicht grün, versucht es das Plugin erneut, sonst erst am nächsten Update-Tag."
+msgstr "So lange nach der Startzeit darf ein Update noch beginnen. Ist der Receiver beschäftigt oder die Ampel nicht grün, versucht es das Plugin später erneut, danach erst wieder am nächsten Update-Tag."
 
 msgid "Backup before updates"
 msgstr "Backup vor jedem Update"
@@ -406,7 +406,7 @@ msgstr "Ältere Backups dieses Plugins werden gelöscht. Selbst angelegte Backup
 msgid "Restart in standby after updates"
 msgstr "Nach Updates im Standby neu starten"
 
-msgid "Restarts the receiver after updates so they take effect. This does not switch on the TV or the AV receiver. Never while someone watches TV: it waits for standby and returns to standby afterwards."
+msgid "Restarts the receiver after updates so they take effect. This does not switch on the TV or the AV receiver. It never restarts while someone is watching: it waits for standby and returns to standby afterwards."
 msgstr "Startet den Receiver nach Updates neu, damit sie wirksam werden. Fernseher und AV-Receiver gehen dabei nicht an. Wartet immer, bis der Receiver im Standby ist, und kehrt dorthin zurück."
 
 msgid "Wake from deep standby for updates"
@@ -418,7 +418,7 @@ msgstr "Ist der Receiver zur Startzeit ganz ausgeschaltet (Deep-Standby), wird e
 msgid "Show problems on the TV"
 msgstr "Probleme auf dem Fernseher anzeigen"
 
-msgid "Shows a short message once, the next time the receiver is switched on, if an update failed, was interrupted, left something broken or has not worked for four weeks."
+msgid "Shows a short message once, the next time the receiver is switched on, if an update failed, was interrupted or left something broken, or if no update has succeeded for four weeks."
 msgstr "Zeigt beim nächsten Einschalten einmal eine kurze Meldung, wenn ein Update fehlgeschlagen ist, unterbrochen wurde, etwas beschädigt hat oder seit vier Wochen nicht mehr geklappt hat."
 
 msgid "Test mode (install nothing)"

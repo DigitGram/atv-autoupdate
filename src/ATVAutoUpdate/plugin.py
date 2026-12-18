@@ -110,7 +110,7 @@ REASONS = {
 }
 LIGHTS = {"green": N_("green"), "yellow": N_("yellow"), "red": N_("red")}
 PROBLEMS = {
-	"service": N_("%s no longer runs."),
+	"service": N_("%s is no longer running."),
 	"mount": N_("%s is no longer mounted."),
 	"network": N_("The network connection is gone."),
 	"package": N_("Package %s is only half installed."),
@@ -257,7 +257,7 @@ def aboutText():
 		_("License: %s") % "GPL-2.0-or-later",
 		"",
 		_("Installs openATV online updates automatically on a schedule, only in standby and only when the feed traffic light is green."),
-		_("It stays within the installed openATV version. To upgrade to a new one, such as 7.6 to 8.0, you still have to flash it yourself."),
+		_("It stays within the installed openATV version. To move to a new version, for example from 7.6 to 8.0, you still have to flash it yourself."),
 		"",
 		_("Receiver: %s") % receiver,
 		_("Image: %s") % image,
@@ -496,7 +496,7 @@ class AutoUpdater:
 		version = installedVersion()
 		if version != self.offeredVersion:
 			self.offeredVersion = version  # Ask once per version, not after every change of the plugin list.
-			self.ask(_("ATV AutoUpdate was updated to version %s.\n\nThe new version runs after a GUI restart. Restart the GUI now?") % version, self.restartGui)
+			self.ask(_("ATV AutoUpdate was updated to version %s.\n\nThe new version takes effect after a GUI restart. Restart the GUI now?") % version, self.restartGui)
 
 	def ask(self, text, callback):
 		self.question = (text, callback)
@@ -629,7 +629,7 @@ class AutoUpdater:
 			updateState(notice=None)
 			details = describe(notice) if isinstance(notice, dict) else str(notice)
 			if isinstance(notice, dict) and notice.get("code") == "selfcheck":
-				text = _("After the automatic update something is different:\n%s") % details
+				text = _("Something has changed since the automatic update:\n%s") % details
 			else:
 				text = _("The automatic update did not work:\n%s\n\nThe receiver keeps working as before.") % details
 			Tools.Notifications.AddPopup(text, MessageBox.TYPE_WARNING, -1, "ATVAutoUpdate")
@@ -964,7 +964,7 @@ def overviewText(foreground=0xFFFFFF):
 			result["reason"] = reasonFromText(entry["args"][0])
 		text = describe(result)
 		if "since" in entry:
-			text = _("No updates available since %s") % entry["since"].strftime("%a %d.%m.")
+			text = _("Up to date since %s") % entry["since"].strftime("%a %d.%m.")
 		if entry["test"]:
 			text = _("Test run: %s") % text
 		details = []
