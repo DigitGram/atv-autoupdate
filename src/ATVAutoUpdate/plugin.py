@@ -216,6 +216,8 @@ def describe(result):
 		text = _("The update helper gave no answer.")
 	elif code == "too_many":
 		text = _("%(count)d updates are waiting, more than openATV's limit of %(limit)d. openATV recommends an online flash in this case.") % {"count": args[0], "limit": args[1] if len(args) > 1 else 0}
+	elif code == "hold_failed":
+		text = _("Opkg could not hold back packages (exit code %d), so nothing was installed.") % args[0]
 	elif code == "no_restart":
 		text = _("The receiver could not restart after the update. Please restart it yourself.")
 	elif code == "interrupted":
@@ -797,7 +799,8 @@ class AutoUpdater:
 				self.nextTry = time() + RETRY_SECONDS
 				return
 			self.finishSlot(slot, result)
-			if status == "updated" and not dryRun and cfg.reboot.value:
+			# A failed upgrade may still have replaced files, so the receiver restarts then as well.
+			if (status == "updated" or result.get("code") == "upgrade_failed") and not dryRun and cfg.reboot.value:
 				self.rebootPending = True
 				self.tryReboot()
 		if callback:

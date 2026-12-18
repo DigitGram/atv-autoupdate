@@ -18,6 +18,7 @@ RESULTS = [(re.compile(pattern), code) for pattern, code in (
 	(r"(\d+) update\(s\) available:", "available"),
 	(r"(\d+) updates are more than openATV's limit of (\d+)", "too_many"),
 	(r"Only (\d+) MB free", "low_flash"),
+	(r"opkg flag hold failed \(exit (-?\d+)\)", "hold_failed"),
 	(r"opkg upgrade failed \(exit (-?\d+)\)", "upgrade_failed"),
 	(r"Upgrade finished, (\d+) package", "updated"),
 	(r"Unexpected error: (.*)", "unexpected"),

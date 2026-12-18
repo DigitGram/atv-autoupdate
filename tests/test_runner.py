@@ -154,7 +154,7 @@ class OpenATVRulesTest(RunnerBase):
 
 	def test_failed_hold_installs_nothing(self):
 		result = self.run_runner("run", "--box", "x", FAKE_HOLD_RC="1")
-		self.assertEqual(result["status"], "error")
+		self.assertEqual((result["status"], result["code"], result["args"]), ("error", "hold_failed", [1]))  # Not "upgrade_failed": nothing was installed.
 		self.assertNotIn("upgrade", self.calls())
 		self.assertIn("flag ok", self.calls()[-1])
 		self.assertFalse((self.dir / "busybox_flag").exists())

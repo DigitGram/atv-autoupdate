@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ATVAutoUpdate\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-18 16:22+0100\n"
+"POT-Creation-Date: 2026-12-18 15:35+0100\n"
 "Language: fr\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -146,6 +146,10 @@ msgstr "L'assistant de mise à jour n'a pas répondu."
 #, python-format
 msgid "%(count)d updates are waiting, more than openATV's limit of %(limit)d. openATV recommends an online flash in this case."
 msgstr "%(count)d mises à jour sont en attente, plus que la limite d'openATV de %(limit)d. Dans ce cas, openATV recommande un flash en ligne."
+
+#, python-format
+msgid "Opkg could not hold back packages (exit code %d), so nothing was installed."
+msgstr "Opkg n'a pas pu retenir des paquets (code de sortie opkg %d), rien n'a donc été installé."
 
 msgid "The receiver could not restart after the update. Please restart it yourself."
 msgstr "Le récepteur n'a pas pu redémarrer après la mise à jour. Veuillez le redémarrer vous-même."

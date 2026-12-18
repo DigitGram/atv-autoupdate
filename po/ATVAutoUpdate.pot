@@ -155,6 +155,10 @@ msgstr ""
 msgid "%(count)d updates are waiting, more than openATV's limit of %(limit)d. openATV recommends an online flash in this case."
 msgstr ""
 
+#, python-format
+msgid "Opkg could not hold back packages (exit code %d), so nothing was installed."
+msgstr ""
+
 msgid "The receiver could not restart after the update. Please restart it yourself."
 msgstr ""
 

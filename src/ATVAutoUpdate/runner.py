@@ -169,12 +169,14 @@ def cmd_run(args):
 
 	names = [package[0] for package in held]
 	rc = 0
+	hold_failed = 0
 	downloaded = True
 	try:
 		if names:
 			rc, out = opkg("flag", "hold", *names)
 			if rc != 0:
 				log(f"opkg flag hold failed (exit {rc}):\n{out}")
+				hold_failed = rc
 		if rc == 0 and install:
 			# Fetch everything first. This may take long on slow lines, and stopping it changes nothing.
 			rc, out = opkg("upgrade", "--download-only", timeout=3600)
@@ -192,6 +194,8 @@ def cmd_run(args):
 		if names:
 			opkg("flag", "ok", *names)
 		remove_file(INSTALLING_FLAG)
+	if hold_failed:
+		return result("error", "hold_failed", f"opkg could not hold back packages (exit {hold_failed})", [hold_failed], shown)
 	if not downloaded:
 		return result("retry", "download_failed", "Downloading the updates failed")
 	if rc != 0:

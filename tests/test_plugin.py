@@ -199,9 +199,9 @@ class FakeConsole:
 	def ePopen(self, command, callback=None, extra_args=None):
 		self.calls.append((command, callback, extra_args))
 
-	def answer(self, status, message="msg", packages=()):
+	def answer(self, status, message="msg", packages=(), **more):
 		command, callback, extra = self.calls.pop(0)
-		callback("noise\nRESULT " + json.dumps({"status": status, "message": message, "packages": list(packages)}) + "\n", 0, extra)
+		callback("noise\nRESULT " + json.dumps({"status": status, "message": message, "packages": list(packages), **more}) + "\n", 0, extra)
 		return command
 
 
@@ -538,6 +538,21 @@ class PluginTest(unittest.TestCase):
 		self.assertEqual(self.session.opened, [])  # A restart without the flag would start active and switch the TV on.
 		self.assertFalse(updater.rebootPending)
 		self.assertEqual(plugin.describe(plugin.loadState()["notice"]), "The receiver could not restart after the update. Please restart it yourself.")
+
+	def test_a_partly_failed_upgrade_restarts_as_well(self):
+		updater = self.make()
+		updater.tick()
+		updater.console.answer("error", "opkg upgrade failed (exit 255)", code="upgrade_failed", args=[255])
+		self.assertEqual(self.session.opened, [(TryQuit, 2)])
+		self.assertEqual(plugin.loadState()["lastResult"]["code"], "upgrade_failed")
+
+	def test_other_errors_do_not_restart(self):
+		for code in ("hold_failed", "low_flash", "too_many", "backup_failed"):
+			plugin.updateState(lastSlot=0)
+			updater = self.make()
+			updater.tick()
+			updater.console.answer("error", "msg", code=code, args=[1])
+			self.assertEqual(self.session.opened, [], code)
 
 	def test_a_crash_during_the_night_install_goes_back_to_standby(self):
 		plugin.updateState(unattended=True)
