@@ -1,11 +1,11 @@
 #!/bin/sh
-# Builds dist/enigma2-plugin-extensions-atvautoupdate_<version>_all.ipk
+# Builds dist/enigma2-plugin-extensions-atv-autoupdate_<version>_all.ipk
 # Install on the box with: opkg install /tmp/<file>.ipk
 set -eu
 
 cd "$(dirname "$0")"
 VERSION=$(sed -n 's/^VERSION = "\(.*\)"/\1/p' src/ATVAutoUpdate/plugin.py)
-PACKAGE=enigma2-plugin-extensions-atvautoupdate
+PACKAGE=enigma2-plugin-extensions-atv-autoupdate
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 

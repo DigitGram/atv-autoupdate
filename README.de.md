@@ -166,7 +166,7 @@ Es gibt ein Paket für alle Receiver-Modelle. Getestet ist es mit openATV 8.0.1 
 **Ein Befehl**, per SSH oder Telnet auf dem Receiver:
 
 ```sh
-wget -qO /tmp/atvautoupdate.ipk https://github.com/DigitGram/atv-autoupdate/releases/latest/download/atvautoupdate.ipk && opkg install /tmp/atvautoupdate.ipk && init 4 && sleep 2 && init 3
+wget -qO /tmp/atv-autoupdate.ipk https://github.com/DigitGram/atv-autoupdate/releases/latest/download/atv-autoupdate.ipk && opkg install /tmp/atv-autoupdate.ipk && init 4 && sleep 2 && init 3
 ```
 
 Der letzte Teil startet die Oberfläche neu, damit Enigma2 das Plugin lädt.
@@ -177,13 +177,13 @@ Der letzte Teil startet die Oberfläche neu, damit Enigma2 das Plugin lädt.
 2. In der **Plugin-Liste** den **File Commander** öffnen, zum USB-Stick gehen, die `.ipk`-Datei wählen, **OK** drücken und das Paket installieren.
 3. Das Plugin läuft sofort und fragt, ob es seine Einstellungen öffnen soll. Ein Neustart ist nicht nötig. Nach einem Update des Plugins fragt es stattdessen nach einem Neustart der Oberfläche.
 
-`atvautoupdate.ipk` und `enigma2-plugin-extensions-atvautoupdate_<Version>_all.ipk` sind in einem Release dieselbe Datei. Der erste Name ändert sich nie, deshalb holt der Befehl oben immer das neueste Release.
+`atv-autoupdate.ipk` und `enigma2-plugin-extensions-atv-autoupdate_<Version>_all.ipk` sind in einem Release dieselbe Datei. Der erste Name ändert sich nie, deshalb holt der Befehl oben immer das neueste Release.
 
 **Einrichten:** **ATV AutoUpdate** in der **Plugin-Liste** öffnen, **Automatische Updates** einschalten und mit der grünen Taste speichern. Die Vorgaben passen für die meisten Receiver. Ist deiner nachts ganz ausgeschaltet (Deep Standby), zusätzlich **Für Updates aus Deep-Standby wecken** einschalten.
 
 **Selbst bauen** geht auch: `./build.sh` schreibt das Paket nach `dist/` (braucht `msgfmt` aus gettext).
 
-**Entfernen** in der Plugin-Liste oder mit `opkg remove enigma2-plugin-extensions-atvautoupdate`. Dabei werden auch Einstellungen, Protokoll und Statusdatei gelöscht, die Backups bleiben. Ein Update des Plugins behält alles.
+**Entfernen** in der Plugin-Liste oder mit `opkg remove enigma2-plugin-extensions-atv-autoupdate`. Dabei werden auch Einstellungen, Protokoll und Statusdatei gelöscht, die Backups bleiben. Ein Update des Plugins behält alles.
 
 ### Download prüfen
 
