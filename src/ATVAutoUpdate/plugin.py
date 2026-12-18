@@ -33,7 +33,7 @@ from .history import overview, runs
 from .schedule import DAY_PRESETS, current_slot, next_slot
 from .selfcheck import compare, snapshot
 
-VERSION = "0.9.8"
+VERSION = "0.9.10"
 AUTHOR = "DigitGram"
 RUNNER = join(dirname(__file__), "runner.py")
 STATE_FILE = "/etc/enigma2/atv-autoupdate.state"
