@@ -215,6 +215,8 @@ def describe(result):
 		text = _("The update helper gave no answer.")
 	elif code == "too_many":
 		text = _("%(count)d updates are waiting, more than openATV's limit of %(limit)d. openATV recommends an online flash in this case.") % {"count": args[0], "limit": args[1] if len(args) > 1 else 0}
+	elif code == "no_restart":
+		text = _("The receiver could not restart after the update. Please restart it yourself.")
 	elif code == "interrupted":
 		text = _("The last update was interrupted, for example by a power cut.")
 	elif code == "stale":
@@ -821,9 +823,15 @@ class AutoUpdater:
 		if self.wokeForUpdate:
 			self.backToDeepStandby()  # A cold start from deep standby loads the new software anyway.
 		else:
+			try:
+				with open(REBOOT_FLAG, "w") as fd:
+					fd.write(str(int(time())))
+			except OSError as err:  # Without the flag the receiver would start active and switch the TV on.
+				log(f"No restart after the update: cannot write {REBOOT_FLAG}: {err}")
+				if cfg.notice.value:
+					updateState(notice={"code": "no_restart", "message": "The receiver did not restart after the update"})
+				return
 			log("Restarting the receiver after the update.")
-			with open(REBOOT_FLAG, "w") as fd:
-				fd.write(str(int(time())))
 			self.session.open(TryQuitMainloop, retvalue=QUIT_REBOOT)
 
 	def backToDeepStandby(self):

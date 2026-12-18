@@ -147,6 +147,9 @@ msgstr "Der Update-Helfer hat nicht geantwortet."
 msgid "%(count)d updates are waiting, more than openATV's limit of %(limit)d. openATV recommends an online flash in this case."
 msgstr "Es warten %(count)d Updates, mehr als openATVs Grenze von %(limit)d. openATV empfiehlt in diesem Fall ein Online-Flash."
 
+msgid "The receiver could not restart after the update. Please restart it yourself."
+msgstr "Der Receiver konnte nach dem Update nicht neu starten. Bitte starte ihn selbst neu."
+
 msgid "The last update was interrupted, for example by a power cut."
 msgstr "Das letzte Update wurde unterbrochen, zum Beispiel durch einen Stromausfall."
 

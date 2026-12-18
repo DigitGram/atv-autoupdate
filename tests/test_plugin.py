@@ -518,6 +518,15 @@ class PluginTest(unittest.TestCase):
 			timer.__dict__.update(change)
 			self.assertEqual(updater.blockReason(), "", change)
 
+	def test_no_flag_means_no_restart_and_no_crash(self):
+		updater = self.make()
+		updater.tick()
+		with mock.patch.object(plugin, "REBOOT_FLAG", "/nonexistent/folder/flag"):
+			updater.console.answer("updated", "1 package(s) updated", ["a 1 -> 2"])  # Raised an OSError in the GUI before.
+		self.assertEqual(self.session.opened, [])  # A restart without the flag would start active and switch the TV on.
+		self.assertFalse(updater.rebootPending)
+		self.assertEqual(plugin.describe(plugin.loadState()["notice"]), "The receiver could not restart after the update. Please restart it yourself.")
+
 	def test_a_crash_during_the_night_install_goes_back_to_standby(self):
 		plugin.updateState(unattended=True)
 		Path(plugin.INSTALLING_FLAG).write_text("999999")  # The runner is gone with the GUI.

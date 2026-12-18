@@ -155,6 +155,9 @@ msgstr ""
 msgid "%(count)d updates are waiting, more than openATV's limit of %(limit)d. openATV recommends an online flash in this case."
 msgstr ""
 
+msgid "The receiver could not restart after the update. Please restart it yourself."
+msgstr ""
+
 msgid "The last update was interrupted, for example by a power cut."
 msgstr ""
 
