@@ -1,7 +1,7 @@
 from datetime import datetime
 from json import dump, load, loads
 from os import fsync, remove, replace
-from os.path import basename, dirname, exists, getsize, join
+from os.path import basename, dirname, exists, getmtime, getsize, join
 from shlex import quote
 from sys import maxsize
 from textwrap import wrap
@@ -48,6 +48,7 @@ RECORDING_MARGIN = 45 * 60  # No update when a recording or zap timer starts wit
 KEEP_DURATIONS = 5  # ... or within twice the longest of the last real updates (slow lines).
 ENFORCE_SECONDS = 180  # After our own reboot or wakeup, keep the box in standby this long.
 WAKE_IDLE_SECONDS = 20 * 60  # Woken from deep standby but nothing due soon: switch off again.
+NIGHT_FLAG_SECONDS = 3 * 3600  # An older "installing" flag is a power cut, not a restart that is still going on.
 STALE_SECONDS = 28 * 86400  # No successful run for this long: tell whoever switches the box on.
 CLOCK_VALID = 1704067200  # 2024. An earlier time means the box has not set its clock yet.
 FP_WAKEUP = "/proc/stb/fp/was_timer_wakeup"
@@ -361,9 +362,19 @@ def silenceDeepStandby():
 		pass
 
 
+def interruptedAtNight():
+	"""Enigma2 ended while an update without anyone watching was installing, for example in a crash.
+	The flag is written by runner.py, the state by install()."""
+	try:
+		recent = time() < CLOCK_VALID or time() - getmtime(INSTALLING_FLAG) < NIGHT_FLAG_SECONDS
+	except OSError:
+		return False
+	return recent and bool(loadState().get("unattended"))
+
+
 def startedByUs():
 	"""For the time before Navigation exists, which is when openATV switches the TV on."""
-	if exists(REBOOT_FLAG):
+	if exists(REBOOT_FLAG) or interruptedAtNight():
 		return True
 	try:
 		wakeup = [int(number) for number in config.misc.nextWakeup.value.split(",")]
@@ -411,6 +422,7 @@ class AutoUpdater:
 		self.nextTry = 0
 		self.lastBlock = {}
 		self.rebootPending = False
+		self.resumed = False  # An update from before a GUI restart is still running.
 		self.wokeForUpdate = False
 		self.enforcing = False
 		self.keyPressed = False
@@ -429,8 +441,10 @@ class AutoUpdater:
 	# --- Boot: return to standby after our own reboot or wakeup ---
 
 	def bootCheck(self):
+		night = interruptedAtNight()  # Before the flag is removed.
 		if upgradeStillRunning():
 			log("An update from before the GUI restart is still running.")
+			self.resumed = night
 		elif exists(INSTALLING_FLAG):
 			removeFile(INSTALLING_FLAG)
 			log("The last update was interrupted.")
@@ -444,6 +458,12 @@ class AutoUpdater:
 			log("Woken from deep standby for the update.")
 			self.wokeForUpdate = True
 			self.startEnforcing()
+		elif night:
+			log("Started while an update was running at night, back to standby.")
+			self.startEnforcing()
+		if not self.enforcing:
+			skipCec(False)  # Plugins() held these back before Navigation existed, because it guessed this start was ours.
+			holdReceiver(False)
 
 	def wokeByUs(self):
 		try:
@@ -527,6 +547,11 @@ class AutoUpdater:
 		if self.wokeForUpdate and not self.enforcing and not Screens.Standby.inStandby and not Screens.Standby.inTryQuitMainloop:
 			self.wokeForUpdate = False  # Switched on later: the next standby is theirs, not ours.
 			log("Someone switched the receiver on, it stays on.")
+		if self.resumed and not upgradeStillRunning():
+			self.resumed = False  # Nobody saw the result of this one, so the receiver restarts as after any update.
+			log("The update from before the GUI restart is finished.")
+			if cfg.reboot.value:
+				self.rebootPending = True
 		if self.rebootPending:
 			self.tryReboot()
 			return
@@ -652,6 +677,7 @@ class AutoUpdater:
 
 	def install(self, slot, callback):
 		self.tookSnapshot = not loadState().get("selfcheck")  # An older one that was not compared yet stays.
+		updateState(unattended=slot is not None)  # Read after a crash: a manual run needs no standby.
 		if self.tookSnapshot:
 			updateState(selfcheck=snapshot(pluginErrors(), int(time())))
 		self.runHelper("", self.runFinished, (slot, False, callback))

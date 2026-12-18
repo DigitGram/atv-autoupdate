@@ -4,6 +4,7 @@ These stand-ins only cover what plugin.py touches. They prove the logic, not the
 integration: that still needs a real receiver.
 """
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -516,6 +517,60 @@ class PluginTest(unittest.TestCase):
 			timer.__dict__.update(disabled=False, begin=self.now + 600, timerType=4)
 			timer.__dict__.update(change)
 			self.assertEqual(updater.blockReason(), "", change)
+
+	def test_a_crash_during_the_night_install_goes_back_to_standby(self):
+		plugin.updateState(unattended=True)
+		Path(plugin.INSTALLING_FLAG).write_text("999999")  # The runner is gone with the GUI.
+		self.assertTrue(plugin.startedByUs())  # Before Navigation exists: no CEC messages.
+		Standby.inStandby = None  # The GUI came back active.
+		updater = self.make()
+		self.assertTrue(updater.enforcing)
+		self.assertTrue(self.session.nav.skipWakeup)
+		self.assertEqual(plugin.loadState()["notice"]["code"], "interrupted")
+		updater.enforceTimer.fire()
+		self.assertEqual(self.session.opened, [(StandbyScreen, None)])
+
+	def test_a_crash_during_a_manual_update_leaves_the_receiver_on(self):
+		plugin.updateState(unattended=False)
+		Path(plugin.INSTALLING_FLAG).write_text("999999")
+		self.assertFalse(plugin.startedByUs())
+		Standby.inStandby = None
+		updater = self.make()
+		self.assertFalse(updater.enforcing)
+
+	def test_an_old_installing_flag_is_a_power_cut_not_a_crash(self):
+		plugin.updateState(unattended=True)
+		Path(plugin.INSTALLING_FLAG).write_text("999999")
+		os.utime(plugin.INSTALLING_FLAG, (self.now - 6 * 3600, self.now - 6 * 3600))
+		self.assertFalse(plugin.startedByUs())
+
+	def test_the_update_that_outlived_a_crash_ends_with_a_restart(self):
+		runner = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)", "runner.py"])
+		self.addCleanup(runner.wait)
+		self.addCleanup(runner.kill)
+		plugin.updateState(unattended=True, lastSlot=SLOT)
+		Path(plugin.INSTALLING_FLAG).write_text(str(runner.pid))
+		while b"runner.py" not in Path(f"/proc/{runner.pid}/cmdline").read_bytes():
+			pass
+		Standby.inStandby = None
+		updater = self.make()
+		self.assertTrue(updater.enforcing)
+		Standby.inStandby = object()
+		updater.tick()
+		self.assertEqual(self.session.opened, [])  # Still installing.
+		runner.kill()
+		runner.wait()
+		updater.tick()
+		self.assertEqual(self.session.opened, [(TryQuit, 2)])
+		self.assertTrue(Path(plugin.REBOOT_FLAG).exists())
+
+	def test_a_start_that_was_not_ours_gives_the_cec_hold_back(self):
+		CEC.tv_skip_messages = True  # Plugins() guessed that the start was ours, bootCheck() knows better.
+		plugin.holdReceiver(True)
+		self.assertFalse(plugin.config.hdmicec.control_receiver_wakeup.value)
+		self.make()
+		self.assertFalse(CEC.tv_skip_messages)
+		self.assertTrue(plugin.config.hdmicec.control_receiver_wakeup.value)
 
 	def test_no_wakeup_for_a_removed_plugin(self):
 		plugin.cfg.wakeup.value = True
