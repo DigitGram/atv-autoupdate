@@ -510,13 +510,25 @@ class PluginTest(unittest.TestCase):
 
 	def test_waits_for_a_shutdown_timer(self):
 		updater = self.make()
-		timer = types.SimpleNamespace(timerType=4, disabled=False, begin=self.now + 600)
+		timer = types.SimpleNamespace(timerType=4, disabled=False, begin=self.now + 600, end=self.now + 900)
 		self.session.nav.Scheduler = types.SimpleNamespace(timer_list=[timer])
 		self.assertEqual(updater.blockReason(), "shutdown_timer")
-		for change in ({"disabled": True}, {"begin": self.now + 5 * 3600}, {"begin": self.now - 60}, {"timerType": 3}):
-			timer.__dict__.update(disabled=False, begin=self.now + 600, timerType=4)
+		for change in ({"disabled": True}, {"begin": self.now + 5 * 3600}, {"begin": self.now - 60, "end": self.now - 30}, {"timerType": 3}):
+			timer.__dict__.update(disabled=False, begin=self.now + 600, end=self.now + 900, timerType=4)
 			timer.__dict__.update(change)
 			self.assertEqual(updater.blockReason(), "", change)
+
+	def test_waits_for_a_shutdown_timer_that_is_already_running(self):
+		updater = self.make()
+		timer = types.SimpleNamespace(timerType=4, disabled=False, begin=self.now - 7200, end=self.now + 3 * 3600)  # Auto deep standby 01:10 to 06:10.
+		self.session.nav.Scheduler = types.SimpleNamespace(timer_list=[timer])
+		self.assertEqual(updater.blockReason(), "shutdown_timer")
+
+	def test_shutdown_timers_of_openatv_7_6_are_seen_too(self):
+		updater = self.make()
+		timer = types.SimpleNamespace(timerType=6, disabled=False, begin=self.now + 600, end=self.now + 900)
+		self.session.nav.PowerTimer = types.SimpleNamespace(timer_list=[timer])  # Its name before 8.0.
+		self.assertEqual(updater.blockReason(), "shutdown_timer")
 
 	def test_no_flag_means_no_restart_and_no_crash(self):
 		updater = self.make()

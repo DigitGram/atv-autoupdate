@@ -630,8 +630,12 @@ class AutoUpdater:
 		if job_manager.getPendingJobs():
 			return "jobs"
 		# These switch the box off or restart it even while opkg is installing.
-		for timer in getattr(getattr(nav, "Scheduler", None), "timer_list", []):
-			if not timer.disabled and timer.timerType in SHUTDOWN_TIMERS and 0 < timer.begin - time() < margin:
+		scheduler = getattr(nav, "Scheduler", None) or getattr(nav, "PowerTimer", None)  # The older name on openATV 7.6.
+		now = time()
+		for timer in getattr(scheduler, "timer_list", []):
+			if timer.disabled or timer.timerType not in SHUTDOWN_TIMERS:
+				continue
+			if 0 < timer.begin - now < margin or timer.begin <= now < timer.end:  # Auto deep standby is a time span.
 				return "shutdown_timer"
 		return ""
 
