@@ -203,10 +203,10 @@ Trust the file only if gpg reports a good signature, the fingerprint matches the
 
 | File | Purpose |
 | --- | --- |
-| `/etc/enigma2/atvautoupdate.log` | Log of every run, trimmed to the last 1000 lines |
-| `/etc/enigma2/atvautoupdate.state` | Last run and result, a pending problem message, the list of its own backups, the snapshot for the self-check |
-| `/etc/enigma2/atvautoupdate.reboot` | Exists only during the restart after an update |
-| `/etc/enigma2/atvautoupdate.installing` | Exists only while opkg installs; left behind means the update was interrupted |
+| `/etc/enigma2/atv-autoupdate.log` | Log of every run, trimmed to the last 1000 lines |
+| `/etc/enigma2/atv-autoupdate.state` | Last run and result, a pending problem message, the list of its own backups, the snapshot for the self-check |
+| `/etc/enigma2/atv-autoupdate.reboot` | Exists only during the restart after an update |
+| `/etc/enigma2/atv-autoupdate.installing` | Exists only while opkg installs; left behind means the update was interrupted |
 
 ## Development
 

@@ -208,10 +208,10 @@ Vertraue der Datei nur, wenn gpg eine gültige Signatur meldet, der Fingerabdruc
 
 | Datei | Zweck |
 | --- | --- |
-| `/etc/enigma2/atvautoupdate.log` | Protokoll aller Läufe, auf die letzten 1000 Zeilen gekürzt |
-| `/etc/enigma2/atvautoupdate.state` | Letzter Lauf und Ergebnis, eine offene Problemmeldung, die Liste der eigenen Backups, der Stand für den Selbstcheck |
-| `/etc/enigma2/atvautoupdate.reboot` | Nur während des Neustarts nach einem Update vorhanden |
-| `/etc/enigma2/atvautoupdate.installing` | Nur während opkg installiert; bleibt sie liegen, wurde das Update unterbrochen |
+| `/etc/enigma2/atv-autoupdate.log` | Protokoll aller Läufe, auf die letzten 1000 Zeilen gekürzt |
+| `/etc/enigma2/atv-autoupdate.state` | Letzter Lauf und Ergebnis, eine offene Problemmeldung, die Liste der eigenen Backups, der Stand für den Selbstcheck |
+| `/etc/enigma2/atv-autoupdate.reboot` | Nur während des Neustarts nach einem Update vorhanden |
+| `/etc/enigma2/atv-autoupdate.installing` | Nur während opkg installiert; bleibt sie liegen, wurde das Update unterbrochen |
 
 ## Entwicklung, Unterstützung, Lizenz
 

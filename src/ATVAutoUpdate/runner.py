@@ -18,8 +18,8 @@ from urllib.request import urlopen
 
 AMPEL_URL = os.environ.get("ATVAU_AMPEL_URL", "https://ampel.mynonpublic.com/status/index.php?boxname={box}")
 OPKG = os.environ.get("ATVAU_OPKG", "/usr/bin/opkg")
-LOG_FILE = os.environ.get("ATVAU_LOG", "/etc/enigma2/atvautoupdate.log")
-INSTALLING_FLAG = os.environ.get("ATVAU_INSTALLING", "/etc/enigma2/atvautoupdate.installing")
+LOG_FILE = os.environ.get("ATVAU_LOG", "/etc/enigma2/atv-autoupdate.log")
+INSTALLING_FLAG = os.environ.get("ATVAU_INSTALLING", "/etc/enigma2/atv-autoupdate.installing")
 BUSYBOX_FLAG = os.environ.get("ATVAU_BUSYBOX_FLAG", "/etc/enigma2/.busybox_update_required")
 MIN_FREE_MB = int(os.environ.get("ATVAU_MIN_FREE_MB", "30"))
 LOG_KEEP_LINES = 1000

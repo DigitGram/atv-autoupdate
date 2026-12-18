@@ -36,10 +36,10 @@ from .selfcheck import compare, snapshot
 VERSION = "0.9.8"
 AUTHOR = "DigitGram"
 RUNNER = join(dirname(__file__), "runner.py")
-STATE_FILE = "/etc/enigma2/atvautoupdate.state"
-REBOOT_FLAG = "/etc/enigma2/atvautoupdate.reboot"
-LOG_FILE = "/etc/enigma2/atvautoupdate.log"
-INSTALLING_FLAG = "/etc/enigma2/atvautoupdate.installing"  # Written by runner.py while opkg upgrades.
+STATE_FILE = "/etc/enigma2/atv-autoupdate.state"
+REBOOT_FLAG = "/etc/enigma2/atv-autoupdate.reboot"
+LOG_FILE = "/etc/enigma2/atv-autoupdate.log"
+INSTALLING_FLAG = "/etc/enigma2/atv-autoupdate.installing"  # Written by runner.py while opkg upgrades.
 DEEP_FLAG = "/etc/enigma2/.deep"  # Written by enigma2.sh after a start from deep standby, removed by Navigation.
 
 TICK_MS = 60 * 1000  # Check the schedule once a minute.

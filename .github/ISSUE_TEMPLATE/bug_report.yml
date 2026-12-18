@@ -70,7 +70,7 @@ body:
   id: log
   attributes:
     label: Log
-    description: 'More > Show log on the settings page, or `tail -100 /etc/enigma2/atvautoupdate.log` over SSH. The log lists
+    description: 'More > Show log on the settings page, or `tail -100 /etc/enigma2/atv-autoupdate.log` over SSH. The log lists
       package names but no passwords or personal data; look through it before pasting anyway.'
     render: shell
 - type: textarea
