@@ -9,7 +9,7 @@ Thanks for wanting to help. Bug reports, ideas, translations and code are all we
 
 ## Translate the plugin
 
-There are about 90 short texts. You need the free program [Poedit](https://poedit.net) (Windows, macOS, Linux) and no knowledge of programming or Git.
+There are about 120 short texts. You need the free program [Poedit](https://poedit.net) (Windows, macOS, Linux) and no knowledge of programming or Git.
 
 **A new language**
 

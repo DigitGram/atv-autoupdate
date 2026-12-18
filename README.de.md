@@ -6,7 +6,7 @@
 
 <p align="center">
   <b>Einmal einrichten. Aktuell bleiben.</b> Unbeaufsichtigte Online-Updates für openATV-Receiver,<br>
-  nur bei grüner Feed-Ampel und nur, wenn die Box im Standby ist.
+  nur bei grüner Feed-Ampel und nur, wenn der Receiver im Standby ist.
 </p>
 
 <p align="center">
@@ -58,12 +58,12 @@ Bevor von allein etwas installiert wird, muss **alles** davon zutreffen:
 | Genug Flash-Speicher ist frei | Nichts installieren und melden |
 | Alle Pakete sind heruntergeladen | Nichts installieren und später erneut versuchen |
 
-„Bald“ heißt 45 Minuten, oder das Doppelte des längsten letzten Updates, wenn das mehr ist. So bekommen langsame
-Leitungen mehr Zeit. Gewartet wird bis zum Ende des eingestellten Zeitfensters (1 bis 6 Stunden), danach ist der
+„Bald“ heißt 45 Minuten, oder doppelt so lange wie das längste der letzten Updates, wenn das mehr ist. So bekommen langsame
+Leitungen mehr Zeit. Gewartet wird bis zum Ende des eingestellten Zeitfensters (1, 2, 3, 4 oder 6 Stunden, Vorgabe 3), danach ist der
 nächste Update-Tag dran.
 
 Mit **Mehr > Jetzt aktualisieren** lässt sich ein Lauf auch selbst starten. Er braucht trotzdem die grüne Ampel und
-prüft Feed, Umfang, freien Speicher und Download, wartet aber nicht auf den Standby, denn du sitzt ja davor.
+prüft Feed, Umfang, freien Speicher und Download, wartet aber nicht auf Standby, Aufnahmen oder Timer, denn du sitzt ja davor.
 
 ### Vorher ein Backup, wenn du willst
 
@@ -71,7 +71,7 @@ Mit **Backup vor jedem Update** legt das Plugin mit openATVs eigener Image-Siche
 USB-Stick an, bevor es etwas installiert, und zwar nur, wenn es etwas zu installieren gibt. **Ohne Backup kein
 Update:** Fehlt ein Laufwerk mit genug Platz oder schlägt die Sicherung fehl, wird nichts installiert, und du erfährst
 es. Aufbewahrt werden die letzten drei (1 bis 5, wie du willst). Gelöscht werden nur Backups, die das Plugin selbst
-angelegt hat. Zurückgespielt wird von Hand mit openATVs Flash-Werkzeug.
+angelegt hat. Zurückgespielt wird von Hand mit der Softwareverwaltung von openATV.
 
 Die Backups liegen im Ordner `images` des Laufwerks, zum Beispiel `/media/hdd/images`. **Automatisch** nimmt zuerst die
 Festplatte, dann einen USB-Stick. Du kannst auch ein Laufwerk fest wählen; fehlt es oder ist es voll, wird nichts
@@ -83,7 +83,7 @@ Während der Installation:
 - openATV führt den Lauf als Hintergrundaufgabe und fragt nach, bevor man den Receiver ausschaltet oder neu startet.
 - Ein durch Stromausfall abgebrochenes Update wird beim nächsten Start bemerkt und auf dem Fernseher gemeldet.
 
-Danach startet der Receiver neu und geht direkt wieder in den Standby. openATV schaltet nach jedem Neustart
+Danach startet der Receiver neu und geht direkt wieder in den Standby, wenn **Nach Updates im Standby neu starten** an ist (Vorgabe). Ein aus dem Deep-Standby geweckter Receiver wird stattdessen wieder ausgeschaltet. openATV schaltet nach jedem Neustart
 normalerweise Fernseher und AV-Receiver über HDMI-CEC ein. Bei seinen eigenen Neustarts und beim Aufwecken
 unterlässt das Plugin das.
 
@@ -91,8 +91,8 @@ unterlässt das Plugin das.
 
 Fünf Minuten nach dem nächsten Start, der auf ein Update folgt, vergleicht das Plugin den Receiver mit dem Stand davor:
 
-- Laufen die Dienste noch, die vorher liefen, das Softcam eingeschlossen?
-- Sind Laufwerke und Netzwerkfreigaben noch eingebunden, und gibt es noch Netzwerk?
+- Laufen die Dienste noch, die vorher liefen, die Softcam eingeschlossen?
+- Sind die Laufwerke noch eingebunden (Netzwerkfreigaben, die openATV bei Bedarf einbindet, bleiben außen vor), und gibt es noch Netzwerk?
 - Ist ein Paket nur halb installiert, lässt sich ein Plugin nicht mehr laden, gibt es ein neues Absturzprotokoll?
 
 Fehlt etwas, sieht der Nächste, der den Receiver einschaltet, eine Meldung. Bild und Entschlüsselung lassen sich im
@@ -134,14 +134,17 @@ Das Protokoll liegt hinter der blauen Taste, **Mehr > Log anzeigen**. Die gelbe 
 
 ## Einstellungen
 
+Die gelbe Taste, **Jetzt prüfen**, zeigt Ampel und wartende Updates, ohne etwas zu installieren.
+
 - **Tage und Uhrzeit:** täglich, Montag bis Freitag, am Wochenende oder die angehakten Tage. Vorgabe: täglich um 03:00.
-- **Zeitfenster:** wie lange nach der Startzeit noch ein Update beginnen darf.
+- **Zeitfenster:** wie lange nach der Startzeit noch ein Update beginnen darf, Vorgabe 3 Stunden (1, 2, 3, 4 oder 6).
 - **Backup vor jedem Update:** ab Werk aus.
 - **Laufwerk für Backups:** ab Werk automatisch.
+- **Aufbewahrte Backups:** ab Werk 3, einstellbar von 1 bis 5.
 - **Nach Updates im Standby neu starten:** ab Werk an.
-- **Für Updates aus Deep-Standby wecken:** für Receiver, die nachts ganz ausgeschaltet sind.
-- **Probleme auf dem Fernseher anzeigen:** ein fehlgeschlagenes oder unterbrochenes Update, ein Fund des Selbstchecks oder vier Wochen ohne erfolgreiches Update.
-- **Testmodus:** prüft alles, installiert aber nichts.
+- **Für Updates aus Deep-Standby wecken:** ab Werk aus; für Receiver, die nachts ganz ausgeschaltet sind.
+- **Probleme auf dem Fernseher anzeigen:** ab Werk an; ein fehlgeschlagenes oder unterbrochenes Update, ein Fund des Selbstchecks oder vier Wochen ohne erfolgreiches Update.
+- **Testmodus:** ab Werk aus; prüft alles, installiert aber nichts.
 
 Das Plugin spricht Deutsch, Englisch und Französisch und folgt der Sprache des Receivers.
 **Fehlt deine Sprache?** [Diese kurze Anleitung](CONTRIBUTING.md#translate-the-plugin) (englisch) zeigt, wie man sie ergänzt, ganz ohne Programmieren.
@@ -179,7 +182,7 @@ Der letzte Teil startet die Oberfläche neu, damit Enigma2 das Plugin lädt.
 
 `atv-autoupdate.ipk` und `enigma2-plugin-extensions-atv-autoupdate_<Version>_all.ipk` sind in einem Release dieselbe Datei. Der erste Name ändert sich nie, deshalb holt der Befehl oben immer das neueste Release.
 
-**Einrichten:** **ATV AutoUpdate** in der **Plugin-Liste** öffnen, **Automatische Updates** einschalten und mit der grünen Taste speichern. Die Vorgaben passen für die meisten Receiver. Ist deiner nachts ganz ausgeschaltet (Deep Standby), zusätzlich **Für Updates aus Deep-Standby wecken** einschalten.
+**Einrichten:** **ATV AutoUpdate** in der **Plugin-Liste** öffnen, **Automatische Updates** einschalten und mit der grünen Taste speichern. Die Vorgaben passen für die meisten Receiver. Ist deiner nachts ganz ausgeschaltet (Deep-Standby), zusätzlich **Für Updates aus Deep-Standby wecken** einschalten.
 
 **Selbst bauen** geht auch: `./build.sh` schreibt das Paket nach `dist/` (braucht `msgfmt` aus gettext).
 
@@ -187,7 +190,7 @@ Der letzte Teil startet die Oberfläche neu, damit Enigma2 das Plugin lädt.
 
 ### Download prüfen
 
-Jedes Release enthält die Datei `SHA256SUMS` mit der Prüfsumme der `.ipk` und `SHA256SUMS.asc`, ihre GPG-Signatur. Der
+Jedes Release enthält die Datei `SHA256SUMS` mit den Prüfsummen der `.ipk`-Dateien und `SHA256SUMS.asc`, ihre GPG-Signatur. Der
 Signaturschlüssel gehört zu `digitgram@proton.me`, Fingerabdruck `E7AA EB31 A4DE CF99 B314 7E1D FAAB 30B5 FD49 0E93`.
 Die `.ipk` in einen Ordner laden, dann:
 
@@ -206,11 +209,11 @@ Vertraue der Datei nur, wenn gpg eine gültige Signatur meldet, der Fingerabdruc
 | Datei | Zweck |
 | --- | --- |
 | `/etc/enigma2/atvautoupdate.log` | Protokoll aller Läufe, auf die letzten 1000 Zeilen gekürzt |
-| `/etc/enigma2/atvautoupdate.state` | Letzter Lauf, Ergebnis, eine offene Problemmeldung, die Liste der eigenen Backups |
+| `/etc/enigma2/atvautoupdate.state` | Letzter Lauf und Ergebnis, eine offene Problemmeldung, die Liste der eigenen Backups, der Stand für den Selbstcheck |
 | `/etc/enigma2/atvautoupdate.reboot` | Nur während des Neustarts nach einem Update vorhanden |
 | `/etc/enigma2/atvautoupdate.installing` | Nur während opkg installiert; bleibt sie liegen, wurde das Update unterbrochen |
 
-## Entwicklung, Unterstützen, Lizenz
+## Entwicklung, Unterstützung, Lizenz
 
 Wie man mitmacht, testet und übersetzt, steht in [CONTRIBUTING.md](CONTRIBUTING.md) und im [englischen README](README.md#development).
 

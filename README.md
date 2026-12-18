@@ -6,7 +6,7 @@
 
 <p align="center">
   <b>Set it up once. Stay current.</b> Unattended online updates for openATV receivers,<br>
-  only when the feed traffic light is green and the box is in standby.
+  only when the feed traffic light is green and the receiver is in standby.
 </p>
 
 <p align="center">
@@ -38,7 +38,7 @@ It uses openATV's own feeds, traffic light and update rules, and it would rather
 - **Small steps.** Fixes arrive soon after openATV publishes them, not as one huge update a year later.
 - **Nobody has to do anything.** No remote control, no SSH, no phone calls.
 - **Nobody is disturbed.** It only works in standby, and the TV and the AV receiver stay off.
-- **You can see what happened.** A short overview shows every night at a glance, the full log lists every package.
+- **You can see what happened.** A short overview shows each night at a glance; the full log lists every package.
 - **You hear about problems.** A failed or interrupted update shows up as a message on the TV, and so does anything the self-check finds afterwards.
 
 ## Safe by design
@@ -58,17 +58,17 @@ Before it installs anything on its own, **all** of this has to be true:
 | Every package has been downloaded | Installs nothing and tries again later |
 
 "Soon" means 45 minutes, or twice the longest recent update if that is more, so slow lines get more time.
-Waiting lasts until the end of the time window you set (1 to 6 hours), then the next update day is tried.
+Waiting lasts until the end of the time window you set (1, 2, 3, 4 or 6 hours, 3 by default). After that it tries again on the next update day.
 
 You can also start a run yourself with **More > Update now**. It still needs the green light and checks the feed, the
-size, the free memory and the download, but it does not wait for standby, because you are sitting there.
+size, the free memory and the download, but it does not wait for standby, recordings or timers, because you are sitting there.
 
 ### A backup first, if you want one
 
 Switch on **Backup before updates** and the plugin saves openATV's own image backup to a hard disk or USB stick before
 it installs anything. It only does so when there is something to install. **No backup, no update:** if there is no
 drive with enough room, or the backup fails, nothing is installed and you are told. It keeps the last three (1 to 5,
-your choice) and only ever deletes backups it made itself. Restoring one is done by hand with openATV's flash tool.
+your choice) and only ever deletes backups it made itself. Restoring one is done by hand with openATV's software manager.
 
 The backups are in the `images` folder of the drive, for example `/media/hdd/images`. **Automatic** takes the hard disk
 first, then a USB stick. You can also pick one drive; if it is missing or full, nothing is installed.
@@ -79,15 +79,15 @@ While it installs:
 - openATV lists the run as a background job and asks before you switch the receiver off or reboot it.
 - An update cut off by a power failure is noticed at the next start and reported on the TV.
 
-After it, the receiver restarts straight back into standby. openATV normally switches the TV and the AV
+Afterwards the receiver restarts straight back into standby, if **Restart in standby after updates** is on (the default). A receiver that was woken from deep standby is switched off again instead. openATV normally switches the TV and the AV
 receiver on over HDMI-CEC after every restart; the plugin skips that for its own restarts and wakeups.
 
 ### A check afterwards
 
 Five minutes after the next start that follows an update, the plugin compares the receiver with how it was before:
 
-- Are the services that ran still running, softcam included?
-- Are the drives and network shares still mounted, and is there still a network?
+- Are the services that were running before still running, including the softcam?
+- Are the drives still mounted (network shares that openATV mounts on demand are left out), and is there still a network?
 - Is any package half installed, does any plugin no longer load, is there a new crash log?
 
 If something is missing, the next person to switch the receiver on sees a message. Picture and decryption cannot be
@@ -128,23 +128,26 @@ The log is behind the blue button, **More > Show log**. The yellow button switch
 
 ## Settings
 
+The yellow button, **Check now**, shows the traffic light and the waiting updates without installing anything.
+
 - **Days and time:** every day, Monday to Friday, the weekend, or the days you tick. The default is every day at 03:00.
-- **Time window:** how long after the start time an update may still begin.
+- **Time window:** how long after the start time an update may still begin, 3 hours by default (1, 2, 3, 4 or 6).
 - **Backup before updates:** off by default.
 - **Backup drive:** automatic by default.
+- **Backups to keep:** 3 by default, 1 to 5.
 - **Restart in standby after updates:** on by default.
-- **Wake from deep standby for updates:** for receivers that are switched off completely at night.
-- **Show problems on the TV:** a failed or interrupted update, a finding of the self-check, or four weeks without a successful update.
-- **Test mode:** checks everything but installs nothing.
+- **Wake from deep standby for updates:** off by default; for receivers that are switched off completely at night.
+- **Show problems on the TV:** on by default; a failed or interrupted update, a finding of the self-check, or four weeks without a successful update.
+- **Test mode:** off by default; checks everything but installs nothing.
 
 The plugin speaks English, German and French and follows the receiver's language.
 **Is your language missing?** [This short guide](CONTRIBUTING.md#translate-the-plugin) shows how to add it, no programming needed.
 
 ## What it does not do
 
-- It never flashes an image. To upgrade to a new openATV version, such as 7.6 to 8.0, you still have to flash it yourself.
+- It never flashes an image. To upgrade to a new openATV version, such as from 7.6 to 8.0, you still have to flash it yourself.
 - It cannot roll an update back by itself. With a backup, you restore it by hand.
-- It does not choose packages. Like openATV's online update, it upgrades what your configured feeds offer, third-party feeds included.
+- It does not choose packages. Like openATV's online update, it installs every update your configured feeds offer, third-party feeds included.
 - It does not update itself. Install a new release the same way you installed the first one.
 
 ## Privacy and trust
@@ -178,11 +181,11 @@ The last part restarts the GUI so Enigma2 loads the plugin.
 
 **Build it yourself** instead: `./build.sh` writes the package to `dist/` (needs `msgfmt` from gettext).
 
-**Remove it** in the Plugin Browser or with `opkg remove enigma2-plugin-extensions-atv-autoupdate`. This also deletes its settings, log and status file. An update of the plugin keeps them.
+**Remove it** in the Plugin Browser or with `opkg remove enigma2-plugin-extensions-atv-autoupdate`. This also deletes its settings, log and status file; the backups stay. An update of the plugin keeps everything.
 
 ### Verify the download
 
-Every release has a file `SHA256SUMS` with the checksum of the `.ipk`, and `SHA256SUMS.asc`, its GPG signature. The signing
+Every release has a file `SHA256SUMS` with the checksums of the `.ipk` files, and `SHA256SUMS.asc`, its GPG signature. The signing
 key belongs to `digitgram@proton.me`, fingerprint `E7AA EB31 A4DE CF99 B314 7E1D FAAB 30B5 FD49 0E93`. Download the
 `.ipk` into a folder, then:
 
@@ -201,7 +204,7 @@ Trust the file only if gpg reports a good signature, the fingerprint matches the
 | File | Purpose |
 | --- | --- |
 | `/etc/enigma2/atvautoupdate.log` | Log of every run, trimmed to the last 1000 lines |
-| `/etc/enigma2/atvautoupdate.state` | Last run, result, a pending problem message, the list of its own backups |
+| `/etc/enigma2/atvautoupdate.state` | Last run and result, a pending problem message, the list of its own backups, the snapshot for the self-check |
 | `/etc/enigma2/atvautoupdate.reboot` | Exists only during the restart after an update |
 | `/etc/enigma2/atvautoupdate.installing` | Exists only while opkg installs; left behind means the update was interrupted |
 

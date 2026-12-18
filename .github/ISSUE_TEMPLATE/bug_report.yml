@@ -52,7 +52,7 @@ body:
   attributes:
     label: Receiver and openATV version
     description: Both are shown under More > About too.
-    placeholder: Vu+ Uno4K SE, openATV 7.6.0
+    placeholder: Vu+ Uno 4K SE, openATV 7.6.0
   validations:
     required: true
 - type: input
