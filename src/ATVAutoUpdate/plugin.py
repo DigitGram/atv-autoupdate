@@ -48,6 +48,7 @@ RECORDING_MARGIN = 45 * 60  # No update when a recording or zap timer starts wit
 KEEP_DURATIONS = 5  # ... or within twice the longest of the last real updates (slow lines).
 ENFORCE_SECONDS = 180  # After our own reboot or wakeup, keep the box in standby this long.
 WAKE_IDLE_SECONDS = 20 * 60  # Woken from deep standby but nothing due soon: switch off again.
+CLOCK_WAIT_SECONDS = 30 * 60  # Woken from deep standby, but the clock stays unset this long: switch off again.
 NIGHT_FLAG_SECONDS = 3 * 3600  # An older "installing" flag is a power cut, not a restart that is still going on.
 STALE_SECONDS = 28 * 86400  # No successful run for this long: tell whoever switches the box on.
 CLOCK_VALID = 1704067200  # 2024. An earlier time means the box has not set its clock yet.
@@ -425,6 +426,7 @@ class AutoUpdater:
 		self.lastBlock = {}
 		self.rebootPending = False
 		self.resumed = False  # An update from before a GUI restart is still running.
+		self.clockGiveUp = monotonic() + CLOCK_WAIT_SECONDS
 		self.wokeForUpdate = False
 		self.enforcing = False
 		self.keyPressed = False
@@ -559,6 +561,10 @@ class AutoUpdater:
 			return
 		now = time()
 		self.checkStale(now)
+		if now < CLOCK_VALID:  # The slots would be counted from 1970.
+			if self.wokeForUpdate and not self.enforcing and monotonic() > self.clockGiveUp:
+				self.backToDeepStandby()
+			return
 		if not cfg.enabled.value:
 			return
 		hour, minute = cfg.time.value
@@ -1087,8 +1093,8 @@ def sessionStart(reason, session=None, **kwargs):
 
 def wakeupTime():
 	# openATV asks for this before it tells a removed plugin to stop.
-	if not (cfg.enabled.value and cfg.wakeup.value and exists(RUNNER)):
-		return -1
+	if not (cfg.enabled.value and cfg.wakeup.value and exists(RUNNER)) or time() < CLOCK_VALID:
+		return -1  # With an unset clock the next slot would lie in 1970.
 	hour, minute = cfg.time.value
 	slot = next_slot(time() + 300, selectedDays(), hour, minute)
 	if slot is None:

@@ -593,6 +593,37 @@ class PluginTest(unittest.TestCase):
 		self.assertFalse(CEC.tv_skip_messages)
 		self.assertTrue(plugin.config.hdmicec.control_receiver_wakeup.value)
 
+	def test_an_unset_clock_after_the_wakeup_does_not_end_the_night(self):
+		plugin.cfg.wakeup.value = True
+		self.now = SLOT - 240
+		planned = plugin.wakeupTime()
+		self.now = 1000  # The box woke up, but nobody has set its clock yet.
+		STB.wasTimerWakeup = True  # The front panel says a timer did it.
+		self.assertEqual(plugin.wakeupTime(), -1)  # Nothing is planned for 1970 either.
+		updater = self.make(Session(wakeuptyp=3, timertime=planned))
+		self.assertTrue(updater.wokeForUpdate)
+		updater.enforcing = False
+		updater.tick()
+		self.assertEqual(self.session.opened, [])
+		self.now += plugin.CLOCK_WAIT_SECONDS - 1
+		updater.tick()
+		self.assertEqual(self.session.opened, [])
+		self.now = SLOT  # The clock was set.
+		updater.tick()
+		self.assertEqual(len(updater.console.calls), 1)  # The update starts.
+
+	def test_a_clock_that_never_comes_ends_in_deep_standby(self):
+		plugin.cfg.wakeup.value = True
+		self.now = SLOT - 240
+		planned = plugin.wakeupTime()
+		self.now = 1000
+		STB.wasTimerWakeup = True
+		updater = self.make(Session(wakeuptyp=3, timertime=planned))
+		updater.enforcing = False
+		self.now += plugin.CLOCK_WAIT_SECONDS + 1
+		updater.tick()
+		self.assertEqual(self.session.opened, [(TryQuit, 1)])
+
 	def test_no_wakeup_for_a_removed_plugin(self):
 		plugin.cfg.wakeup.value = True
 		with mock.patch.object(plugin, "RUNNER", "/nonexistent/runner.py"):
