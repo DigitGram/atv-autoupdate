@@ -38,6 +38,11 @@ class SelfCheckFilesTest(unittest.TestCase):
 		(self.dir / "logs" / name).write_text("x")
 		os.utime(self.dir / "logs" / name, (mtime, mtime))
 
+	def test_shares_that_mount_on_demand_are_not_missing(self):
+		self.box(processes=(("oscam", 1),), mounted=("/media/hdd ext4", "/media/autofs/NAS cifs", "/media/net/Movies nfs"), route=ROUTE, broken=())
+		before = selfcheck.snapshot([], 1000)
+		self.assertEqual(before["mounts"], ["/media/hdd"])  # Not mounted five minutes after the restart means nothing for them.
+
 	def test_only_what_is_new_counts(self):
 		before = selfcheck.snapshot(["Extensions/Broken"], 1000)
 		self.assertEqual(before["services"], ["oscam", "smbd"])

@@ -8,6 +8,7 @@ from os.path import getmtime, join
 
 PROC = "/proc"
 MOUNTS = "/proc/mounts"
+ON_DEMAND = ("/media/autofs/", "/media/net/")  # Network shares that openATV mounts when something opens them.
 ROUTES = "/proc/net/route"
 STATUS = "/var/lib/opkg/status"
 TRANSIENT = ("sh", "sleep", "python3", "opkg", "recovery-manage")  # Come and go, not services.
@@ -36,7 +37,7 @@ def lines(path):
 
 def mounts():
 	found = (line.split() for line in lines(MOUNTS))
-	return sorted({part[1] for part in found if len(part) > 2 and part[1].startswith("/media/") and part[2] not in ("autofs", "tmpfs")})
+	return sorted({part[1] for part in found if len(part) > 2 and part[1].startswith("/media/") and not part[1].startswith(ON_DEMAND) and part[2] not in ("autofs", "tmpfs")})
 
 
 def hasNetwork():
