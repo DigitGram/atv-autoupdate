@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ATV AutoUpdate: unattended online updates for openATV</title>
+<meta name="description" content="Installs openATV online updates on a schedule, only when the feed traffic light is green and the receiver is in standby.">
+<meta name="color-scheme" content="dark">
+<meta property="og:title" content="ATV AutoUpdate: set it up once, stay current">
+<meta property="og:description" content="Unattended online updates for openATV, only on green and only in standby.">
+<meta property="og:image" content="https://digitgram.github.io/atv-autoupdate/img/social.png">
+<link rel="icon" type="image/png" href="img/favicon.png">
+<script>
+(function () {
+	var root = document.documentElement, saved;
+	try { saved = localStorage.getItem("lang"); } catch (e) {}
+	function show(lang) {
+		root.lang = lang;
+		document.title = lang === "de" ? "ATV AutoUpdate: unbeaufsichtigte Online-Updates für openATV" : "ATV AutoUpdate: unattended online updates for openATV";
+		document.querySelectorAll("[data-set]").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.set === lang); });
+	}
+	var lang = saved === "de" || saved === "en" ? saved : /^de\b/i.test(navigator.language || "") ? "de" : "en";
+	root.lang = lang;  // Before the page is drawn, so the other language never flashes up.
+	document.addEventListener("DOMContentLoaded", function () {
+		show(lang);
+		document.querySelectorAll("[data-set]").forEach(function (b) {
+			b.addEventListener("click", function () {
+				show(b.dataset.set);
+				try { localStorage.setItem("lang", b.dataset.set); } catch (e) {}
+			});
+		});
+		document.getElementById("copy").addEventListener("click", function () {
+			navigator.clipboard.writeText(document.querySelector("#install pre code").textContent);
+		});
+	});
+})();
+</script>
+<style>
+@font-face{font-family:Lato;font-weight:300;src:url(fonts/Lato-Light.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Lato;font-weight:400;src:url(fonts/Lato-Regular.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Lato;font-weight:700;src:url(fonts/Lato-Bold.woff2) format("woff2");font-display:swap}
+:root{--bg:#08162c;--bg2:#0b2442;--line:rgba(150,188,220,.16);--accent:#78aeed;--green:#57e389;--white:#fff;--tagline:#d6e8f7;--sub:#96bcdc;--foot:#87b0d2}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--tagline);font:400 18px/1.6 Lato,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+img{max-width:100%;height:auto;display:block}
+code{font:400 .9em ui-monospace,"DejaVu Sans Mono",monospace;overflow-wrap:anywhere}
+.wrap{width:min(1120px,100% - 32px);margin-inline:auto}
+.nav{position:absolute;inset:0 0 auto 0;z-index:5}
+.nav .wrap{display:flex;align-items:center;justify-content:space-between;height:72px}
+.brand{display:flex;align-items:center;gap:10px;color:var(--white);font-weight:700;font-size:19px}
+.brand img{width:30px;height:30px}
+.nav ul{display:flex;gap:26px;list-style:none;margin:0;padding:0;font-size:16px}
+.nav ul a{color:var(--sub)}
+.nav ul a:hover{color:var(--white);text-decoration:none}
+@media(max-width:700px){.nav ul li:not(:last-child){display:none}}
+.hero{padding:150px 0 100px;background:radial-gradient(1100px 700px at 92% 60%,rgba(31,89,154,.7),transparent 62%),linear-gradient(135deg,#08162c 0%,#0a2441 45%,#1a4d8c 100%)}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:56px;align-items:center}
+.app-icon{width:130px;filter:drop-shadow(0 22px 26px rgba(0,0,0,.5));margin-bottom:30px}
+h1{margin:0;color:var(--white);font-size:clamp(40px,5.4vw,66px);line-height:1.05;letter-spacing:-.02em}
+.tagline{margin:18px 0 0;font-weight:300;font-size:clamp(24px,3vw,34px);line-height:1.25}
+.lead{margin:20px 0 0;color:var(--sub);font-size:20px;max-width:30em}
+.cta{display:flex;flex-wrap:wrap;gap:14px;margin-top:34px}
+.btn{display:inline-flex;padding:13px 24px;border-radius:12px;font-weight:700;font-size:17px;border:1px solid var(--line);color:var(--white);background:rgba(255,255,255,.06)}
+.btn:hover{background:rgba(255,255,255,.12);text-decoration:none}
+.btn.primary{background:linear-gradient(#78aeed,#2f78d4);color:#05172e;border-color:transparent}
+.btn.primary:hover{background:linear-gradient(#8bbaf2,#3a84e0)}
+.meta{display:flex;flex-wrap:wrap;gap:4px 26px;margin-top:30px;color:var(--foot);font-size:16px}
+.shot{border-radius:12px;box-shadow:0 22px 50px rgba(0,0,0,.5),0 0 0 1px var(--line)}
+@media(max-width:900px){.hero{padding:120px 0 70px}.hero .wrap{grid-template-columns:minmax(0,1fr);gap:48px}}
+section{padding:88px 0}
+section.alt{background:var(--bg2);border-block:1px solid var(--line)}
+h2{margin:0 0 14px;color:var(--white);font-size:clamp(30px,4vw,44px);line-height:1.15}
+.intro{color:var(--sub);max-width:38em;margin:0 0 40px;font-size:20px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.card{background:rgba(255,255,255,.035);border:1px solid var(--line);border-radius:18px;padding:24px 26px}
+.card h3{margin:0 0 8px;color:var(--white);font-size:20px}
+.card p{margin:0;color:var(--sub);font-size:17px}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.table{overflow-x:auto}
+table{width:100%;min-width:560px;border-collapse:collapse;font-size:17px}
+th,td{text-align:left;padding:12px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--white)}
+td{color:var(--sub)}
+td:first-child{color:var(--tagline)}
+.note{margin:28px 0 0;color:var(--sub);max-width:44em}
+.note b{color:var(--tagline)}
+.gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px;align-items:center}
+figure{margin:0}
+figcaption{margin-top:12px;color:var(--sub);font-size:16px}
+.gallery .wide{grid-column:1/-1;width:min(760px,100%);justify-self:center}
+@media(max-width:760px){.gallery{grid-template-columns:minmax(0,1fr)}}
+ol{color:var(--sub);padding-left:22px;max-width:44em}
+ol li{margin-bottom:8px}
+ol b{color:var(--tagline)}
+footer{padding:40px 0 56px;border-top:1px solid var(--line);color:var(--foot);font-size:16px}
+footer p{margin:0 0 8px}
+html[lang=en] body [lang=de],html[lang=de] body [lang=en]{display:none}
+.nav ul li.lang{display:flex;gap:4px}
+.lang button{font:700 14px Lato,system-ui,sans-serif;color:var(--sub);background:none;border:1px solid var(--line);border-radius:8px;padding:4px 9px;cursor:pointer}
+.lang button[aria-pressed=true]{color:#05172e;background:var(--accent);border-color:transparent}
+.gallery{align-items:start}
+.gallery img{width:100%}
+pre{margin:0 0 12px;padding:16px 18px;background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:12px;white-space:pre-wrap;color:var(--tagline)}
+h3{color:var(--white)}
+#copy{cursor:pointer;margin-bottom:24px;font-family:inherit}
+.card.wide2{grid-column:span 2}
+@media(max-width:860px){.card.wide2{grid-column:auto}}
+</style>
+</head>
+<body>
+<nav class="nav"><div class="wrap">
+  <a class="brand" href="#"><img src="img/favicon.png" alt="">ATV AutoUpdate</a>
+  <ul>
+    <li><a href="#safety"><span lang="en">Safety</span><span lang="de">Sicherheit</span></a></li>
+    <li><a href="#compare"><span lang="en">By hand or automatically</span><span lang="de">Von Hand oder automatisch</span></a></li>
+    <li><a href="#install"><span lang="en">Install</span><span lang="de">Installieren</span></a></li>
+    <li><a href="https://github.com/DigitGram/atv-autoupdate">GitHub</a></li>
+    <li class="lang"><button type="button" data-set="en">EN</button><button type="button" data-set="de">DE</button></li>
+  </ul>
+</div></nav>
+
+<header class="hero"><div class="wrap">
+  <div>
+    <img class="app-icon" src="img/icon-3d.png" width="280" height="280" alt="">
+    <h1>ATV AutoUpdate</h1>
+    <p class="tagline"><span lang="en">Set it up once. Stay current.</span><span lang="de">Einmal einrichten. Aktuell bleiben.</span></p>
+    <p class="lead"><span lang="en">Unattended online updates for openATV receivers, only when the feed traffic light is green and the receiver is in standby.</span><span lang="de">Unbeaufsichtigte Online-Updates für openATV-Receiver, nur bei grüner Feed-Ampel und nur, wenn der Receiver im Standby ist.</span></p>
+    <div class="cta">
+      <a class="btn primary" href="https://github.com/DigitGram/atv-autoupdate/releases/latest"><span lang="en">Download</span><span lang="de">Herunterladen</span></a>
+      <a class="btn" href="#safety"><span lang="en">How it stays safe</span><span lang="de">So bleibt es sicher</span></a>
+    </div>
+    <div class="meta"><span><span lang="en">Free, GPL-2.0-or-later</span><span lang="de">Kostenlos, GPL-2.0-or-later</span></span><span>openATV 8.0</span><span>English, Deutsch, Français</span></div>
+  </div>
+  <img lang="en" class="shot" src="img/settings.webp" width="1280" height="718" alt="The settings page of ATV AutoUpdate on the TV">
+  <img lang="de" class="shot" src="img/de/settings.webp" width="1280" height="718" alt="Die Einstellungen von ATV AutoUpdate auf dem Fernseher">
+</div></header>
+
+<section><div class="wrap">
+  <h2><span lang="en">For the box nobody updates</span><span lang="de">Für die Box, die niemand aktualisiert</span></h2>
+  <p class="intro"><span lang="en">The receiver at your parents' place, the one in the holiday home, the second box in the bedroom. ATV AutoUpdate keeps them current in small steps, at night, with openATV's own feeds and rules.</span><span lang="de">Der Receiver bei den Eltern, der in der Ferienwohnung, die Zweitbox im Schlafzimmer. ATV AutoUpdate hält sie in kleinen Schritten aktuell, nachts, mit openATVs eigenen Feeds und Regeln.</span></p>
+  <div class="grid">
+    <div class="card"><h3><span lang="en">Small steps</span><span lang="de">Kleine Schritte</span></h3><p><span lang="en">Fixes arrive soon after openATV publishes them, not as one huge update a year later.</span><span lang="de">Korrekturen kommen kurz nach ihrer Veröffentlichung an, nicht als riesiges Update ein Jahr später.</span></p></div>
+    <div class="card"><h3><span lang="en">Nobody is disturbed</span><span lang="de">Niemand wird gestört</span></h3><p><span lang="en">It only works in standby, and the TV and the AV receiver stay off.</span><span lang="de">Es arbeitet nur im Standby, Fernseher und AV-Receiver bleiben aus.</span></p></div>
+    <div class="card"><h3><span lang="en">You can see what happened</span><span lang="de">Man sieht, was passiert ist</span></h3><p><span lang="en">One line per night in an overview, every package in the full log, a message on the TV if something went wrong.</span><span lang="de">Eine Zeile pro Nacht in der Übersicht, jedes Paket im vollen Protokoll, eine Meldung auf dem Fernseher, wenn etwas schiefging.</span></p></div>
+  </div>
+</div></section>
+
+<section class="alt" id="safety"><div class="wrap">
+  <h2><span lang="en">It would rather skip a night</span><span lang="de">Lieber eine Nacht auslassen</span></h2>
+  <p class="intro"><span lang="en">Before it installs anything on its own, all of this has to be true.</span><span lang="de">Bevor von allein etwas installiert wird, muss alles davon zutreffen.</span></p>
+  <div class="grid">
+    <div class="card"><h3><span lang="en">Green light</span><span lang="de">Grüne Ampel</span></h3><p><span lang="en">The openATV feed traffic light is green, and the main feed's package list could be loaded.</span><span lang="de">Die openATV-Feed-Ampel steht auf Grün, und die Paketliste des Haupt-Feeds ließ sich laden.</span></p></div>
+    <div class="card"><h3><span lang="en">Quiet receiver</span><span lang="de">Ruhiger Receiver</span></h3><p><span lang="en">In standby, nothing recording, nobody streaming, no background job, no recording or shutdown timer due soon.</span><span lang="de">Im Standby, keine Aufnahme, niemand streamt, keine Hintergrundaufgabe, kein baldiger Aufnahme- oder Ausschalttimer.</span></p></div>
+    <div class="card"><h3><span lang="en">Sensible size</span><span lang="de">Vernünftiger Umfang</span></h3><p><span lang="en">No more updates than openATV's limit for online updates, and enough free flash memory.</span><span lang="de">Nicht mehr Updates als openATVs Grenze für Online-Updates, und genug freier Flash-Speicher.</span></p></div>
+    <div class="card"><h3><span lang="en">Download first</span><span lang="de">Erst herunterladen</span></h3><p><span lang="en">Every package is downloaded before the first one is installed.</span><span lang="de">Alle Pakete sind geladen, bevor das erste installiert wird.</span></p></div>
+    <div class="card"><h3><span lang="en">Never stopped halfway</span><span lang="de">Nie mittendrin abgebrochen</span></h3><p><span lang="en">opkg runs to the end. openATV asks for confirmation if you try to switch the receiver off during the update.</span><span lang="de">opkg läuft bis zum Ende. openATV fragt nach, wenn du den Receiver währenddessen ausschalten willst.</span></p></div>
+    <div class="card"><h3><span lang="en">Off until you say so</span><span lang="de">Aus, bis du sie einschaltest</span></h3><p><span lang="en">Automatic updates start switched off. Test mode runs the checks and installs nothing.</span><span lang="de">Die automatischen Updates sind ab Werk aus. Der Testmodus prüft alles und installiert nichts.</span></p></div>
+    <div class="card wide2"><h3><span lang="en">A backup first, if you want one</span><span lang="de">Vorher ein Backup, wenn du willst</span></h3><p><span lang="en">openATV's own image backup on a hard disk or USB stick before anything is installed. No backup, no update. By default the last three are kept.</span><span lang="de">openATVs eigene Image-Sicherung auf Festplatte oder USB-Stick, bevor etwas installiert wird. Ohne Backup kein Update. Ab Werk bleiben die letzten drei erhalten.</span></p></div>
+    <div class="card"><h3><span lang="en">A check afterwards</span><span lang="de">Hinterher ein Selbstcheck</span></h3><p><span lang="en">Softcam and services, drives, network, packages, plugins and crash logs are compared with before. Anything missing is shown on the TV.</span><span lang="de">Softcam und Dienste, Laufwerke, Netzwerk, Pakete, Plugins und Absturzprotokolle werden mit vorher verglichen. Fehlt etwas, steht es auf dem Fernseher.</span></p></div>
+  </div>
+</div></section>
+
+<section id="compare"><div class="wrap">
+  <h2><span lang="en">By hand or automatically</span><span lang="de">Von Hand oder automatisch</span></h2>
+  <p class="intro"><span lang="en">Updating by hand is a good habit, because you check things first. The plugin does the same every time, and follows the rules of openATV's Software update screen.</span><span lang="de">Von Hand zu aktualisieren ist eine gute Gewohnheit, weil man vorher nachsieht. Das Plugin tut dasselbe jedes Mal und folgt den Regeln von openATVs Software-Update.</span></p>
+  <div class="table"><table>
+    <tr><th></th><th><span lang="en">By hand</span><span lang="de">Von Hand</span></th><th>ATV AutoUpdate</th></tr>
+    <tr><td><span lang="en">Traffic light</span><span lang="de">Feed-Ampel</span></td><td><span lang="en">You look at it</span><span lang="de">Du schaust nach</span></td><td><span lang="en">Has to be green</span><span lang="de">Muss grün sein</span></td></tr>
+    <tr><td><span lang="en">BusyBox and protected files</span><span lang="de">BusyBox und geschützte Dateien</span></td><td><span lang="en">Held back</span><span lang="de">Zurückgehalten</span></td><td><span lang="en">Held back, read from the same settings</span><span lang="de">Zurückgehalten, aus denselben Einstellungen gelesen</span></td></tr>
+    <tr><td><span lang="en">Very large update</span><span lang="de">Sehr großes Update</span></td><td><span lang="en">Warns and suggests flashing</span><span lang="de">Warnt und empfiehlt Flashen</span></td><td><span lang="en">Installs nothing above the same limit</span><span lang="de">Installiert oberhalb derselben Grenze nichts</span></td></tr>
+    <tr><td><span lang="en">Changed configuration files</span><span lang="de">Geänderte Konfigurationsdateien</span></td><td><span lang="en">Asks, or follows your setting</span><span lang="de">Fragt oder folgt deiner Einstellung</span></td><td><span lang="en">Follows your setting; if that is "ask", keeps your file</span><span lang="de">Folgt deiner Einstellung; steht sie auf „fragen“, bleibt deine Datei</span></td></tr>
+    <tr><td><span lang="en">When</span><span lang="de">Wann</span></td><td><span lang="en">When you have time</span><span lang="de">Wenn du Zeit hast</span></td><td><span lang="en">At night, with nothing else going on</span><span lang="de">Nachts, wenn sonst nichts läuft</span></td></tr>
+    <tr><td><span lang="en">Record of what changed</span><span lang="de">Was sich geändert hat</span></td><td><span lang="en">On screen while it runs</span><span lang="de">Während des Laufs auf dem Bildschirm</span></td><td><span lang="en">Kept in a log</span><span lang="de">Im Protokoll</span></td></tr>
+  </table></div>
+  <p class="note"><span lang="en"><b>What it cannot do:</b> it cannot read announcements in the forum, and a green light is not a promise that an update is free of bugs. It never flashes an image and cannot roll an update back by itself. If you want to judge each update yourself, keep updating by hand.</span><span lang="de"><b>Was es nicht kann:</b> Ankündigungen im Forum lesen. Und eine grüne Ampel ist kein Versprechen, dass ein Update fehlerfrei ist. Es flasht nie ein Image und nimmt ein Update nicht von allein zurück. Wer jedes Update selbst beurteilen will, aktualisiert weiter von Hand.</span></p>
+</div></section>
+
+<section class="alt"><div class="wrap">
+  <h2><span lang="en">On your TV</span><span lang="de">Auf dem Fernseher</span></h2>
+  <p class="intro"><span lang="en">The settings are openATV's own setup screen, so they follow your skin.</span><span lang="de">Die Einstellungen sind openATVs eigene Einstellungsseite und folgen deinem Skin.</span></p>
+  <div class="gallery">
+    <figure><img lang="en" class="shot" src="img/settings.webp" loading="lazy" alt="Choose the days, the time and how long it may wait."><img lang="de" class="shot" src="img/de/settings.webp" loading="lazy" alt="Tage, Uhrzeit und Wartezeit wählen."><figcaption><span lang="en">Choose the days, the time and how long it may wait.</span><span lang="de">Tage, Uhrzeit und Wartezeit wählen.</span></figcaption></figure>
+    <figure><img lang="en" class="shot" src="img/log.webp" loading="lazy" alt="One entry per night. Yellow light: it waited."><img lang="de" class="shot" src="img/de/log.webp" loading="lazy" alt="Ein Eintrag pro Nacht. Ampel gelb: Es hat gewartet."><figcaption><span lang="en">One entry per night. Yellow light: it waited.</span><span lang="de">Ein Eintrag pro Nacht. Ampel gelb: Es hat gewartet.</span></figcaption></figure>
+    <figure><img lang="en" class="shot" src="img/log-details.webp" loading="lazy" alt="The full log lists every package with old and new version."><img lang="de" class="shot" src="img/de/log-details.webp" loading="lazy" alt="Das volle Protokoll nennt jedes Paket mit alter und neuer Version."><figcaption><span lang="en">The full log lists every package with old and new version.</span><span lang="de">Das volle Protokoll nennt jedes Paket mit alter und neuer Version.</span></figcaption></figure>
+    <figure><img lang="en" class="shot" src="img/notice.webp" loading="lazy" alt="Problems are shown once, the next time someone switches the receiver on."><img lang="de" class="shot" src="img/de/notice.webp" loading="lazy" alt="Probleme erscheinen einmal, beim nächsten Einschalten."><figcaption><span lang="en">Problems are shown once, the next time someone switches the receiver on.</span><span lang="de">Probleme erscheinen einmal, beim nächsten Einschalten.</span></figcaption></figure>
+  </div>
+</div></section>
+
+<section id="install"><div class="wrap">
+  <h2><span lang="en">Install</span><span lang="de">Installieren</span></h2>
+  <p class="intro"><span lang="en">One package fits all receiver models.</span><span lang="de">Ein Paket passt für alle Receiver-Modelle.</span></p>
+  <h3><span lang="en">One command over SSH or telnet</span><span lang="de">Ein Befehl per SSH oder Telnet</span></h3>
+  <pre><code>wget -qO /tmp/atv-autoupdate.ipk https://github.com/DigitGram/atv-autoupdate/releases/latest/download/atv-autoupdate.ipk &amp;&amp; opkg install /tmp/atv-autoupdate.ipk &amp;&amp; init 4 &amp;&amp; sleep 2 &amp;&amp; init 3</code></pre>
+  <button type="button" class="btn" id="copy"><span lang="en">Copy</span><span lang="de">Kopieren</span></button>
+  <h3><span lang="en">Or with a USB stick, no terminal needed</span><span lang="de">Oder mit einem USB-Stick, ganz ohne Terminal</span></h3>
+  <ol lang="en">
+    <li>Download the <code>.ipk</code> file from the <a href="https://github.com/DigitGram/atv-autoupdate/releases/latest">latest release</a> and copy it onto a USB stick.</li>
+    <li>On the receiver, open <b>File Commander</b> in the <b>Plugin Browser</b>, select the file, press <b>OK</b> and install it.</li>
+    <li>Open the settings when the plugin asks, switch on <b>Automatic updates</b> and save.</li>
+  </ol>
+  <ol lang="de">
+    <li>Die <code>.ipk</code>-Datei vom <a href="https://github.com/DigitGram/atv-autoupdate/releases/latest">neuesten Release</a> laden und auf einen USB-Stick kopieren.</li>
+    <li>Am Receiver in der <b>Plugin-Liste</b> den <b>File Commander</b> öffnen, die Datei wählen, <b>OK</b> drücken und installieren.</li>
+    <li>Die Einstellungen öffnen, wenn das Plugin fragt, <b>Automatische Updates</b> einschalten und speichern.</li>
+  </ol>
+  <p class="note"><span lang="en">Verifying the signature and removing the plugin are described in the <a href="https://github.com/DigitGram/atv-autoupdate#install">README</a>.</span><span lang="de">Wie man die Signatur prüft und das Plugin entfernt, steht im <a href="https://github.com/DigitGram/atv-autoupdate/blob/main/README.de.md#installieren">README</a>.</span></p>
+</div></section>
+
+<footer><div class="wrap">
+  <p><a href="https://github.com/DigitGram/atv-autoupdate"><span lang="en">Source on GitHub</span><span lang="de">Quelltext auf GitHub</span></a>. <span lang="en">No telemetry, no accounts, no extra feeds.</span><span lang="de">Keine Telemetrie, keine Konten, keine zusätzlichen Feeds.</span></p>
+  <p><span lang="en">ATV AutoUpdate is an independent project, not made or endorsed by the openATV team.</span><span lang="de">ATV AutoUpdate ist ein unabhängiges Projekt, weder vom openATV-Team erstellt noch von ihm unterstützt.</span></p>
+</div></footer>
+</body>
+</html>
