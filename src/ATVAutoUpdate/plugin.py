@@ -21,7 +21,6 @@ from Components.Sources.StaticText import StaticText
 from Components.SystemInfo import BoxInfo
 from Components.Task import Job, job_manager
 from Plugins.Plugin import PluginDescriptor
-from Screens.ChoiceBox import ChoiceBox
 from Screens.MessageBox import MessageBox
 from Screens.Screen import Screen
 from Screens.Setup import Setup
@@ -96,6 +95,8 @@ cfg.dryrun = ConfigYesNo(default=False)
 cfg.backup = ConfigYesNo(default=False)
 cfg.backupDrive = DriveSelection(default="auto", choices=[("auto", _("Automatic"))])
 cfg.backups = ConfigSelection(default="3", choices=[str(number) for number in range(1, 6)])
+for menuKey in ("moreLog", "moreUpdate", "moreAbout"):  # Entries of the "More" page, which have no value.
+	setattr(cfg, menuKey, ConfigSelection(default="go", choices=[("go", " ")]))
 
 updater = None
 
@@ -941,24 +942,16 @@ class AutoUpdateSetup(Setup):
 		self.session.open(MessageBox, text, MessageBox.TYPE_INFO)
 
 	def more(self):
-		choices = [
-			(_("Show log"), "log"),
-			(_("Update now"), "update"),
-			(_("About"), "about"),
-		]
-		self.session.openWithCallback(self.moreChosen, ChoiceBox, title=_("ATV AutoUpdate"), list=choices)
+		self.session.openWithCallback(self.moreChosen, AutoUpdateMore)
 
-	def moreChosen(self, choice):
-		action = choice and choice[1]
-		if action == "log":
-			self.session.open(AutoUpdateLog)
-		elif action == "about":
-			self.session.open(MessageBox, aboutText(), MessageBox.TYPE_INFO, title=_("About ATV AutoUpdate"))
-		elif action == "update":
-			if updater.busy:
-				self.session.open(MessageBox, _("An update run is already in progress."), MessageBox.TYPE_INFO, timeout=5)
-				return
-			self.session.openWithCallback(self.updateConfirmed, MessageBox, _("Check the traffic light and install all updates now?"), MessageBox.TYPE_YESNO)
+	def moreChosen(self, action=None):
+		"""Only "Update now" comes back here: its result belongs to this screen."""
+		if action != "update":
+			return
+		if updater.busy:
+			self.session.open(MessageBox, _("An update run is already in progress."), MessageBox.TYPE_INFO, timeout=5)
+			return
+		self.session.openWithCallback(self.updateConfirmed, MessageBox, _("Check the traffic light and install all updates now?"), MessageBox.TYPE_YESNO)
 
 	def updateConfirmed(self, answer):
 		if answer:
@@ -977,6 +970,36 @@ class AutoUpdateSetup(Setup):
 	def rebootConfirmed(self, answer):
 		if answer:
 			self.session.open(TryQuitMainloop, retvalue=QUIT_REBOOT)
+
+
+class AutoUpdateMore(Setup):
+	"""The "More" page: openATV's setup screen again, so every entry is explained on the right."""
+
+	def __init__(self, session):
+		Setup.__init__(self, session, "ATVAutoUpdateMore", plugin="Extensions/ATVAutoUpdate", PluginLanguageDomain=PluginLanguageDomain)
+		self["key_red"] = StaticText(_("Close"))
+		self["key_green"] = StaticText(_("Open"))
+
+	def formatItemDescription(self, item, itemDescription, data=None):
+		return itemDescription  # No "(Default: ...)": these entries have no value.
+
+	def keySelect(self):
+		current = self["config"].getCurrent()
+		entry = current[1] if current else None
+		if entry is cfg.moreLog:
+			self.session.open(AutoUpdateLog)
+		elif entry is cfg.moreUpdate:
+			self.close("update")
+		elif entry is cfg.moreAbout:
+			self.session.open(MessageBox, aboutText(), MessageBox.TYPE_INFO, title=_("About ATV AutoUpdate"))
+
+	keyOK = keySelect  # Older images call it this way.
+
+	def keySave(self):
+		self.keySelect()
+
+	def keyCancel(self):
+		self.close()
 
 
 RUN_TITLES = {

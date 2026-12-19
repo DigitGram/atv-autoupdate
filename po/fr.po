@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ATVAutoUpdate\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-19 19:57+0100\n"
+"POT-Creation-Date: 2026-12-19 20:26+0100\n"
 "Language: fr\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -276,21 +276,6 @@ msgstr "Une mise à jour est déjà en cours."
 msgid "Checking the feed, please wait..."
 msgstr "Vérification du feed, veuillez patienter..."
 
-msgid "Show log"
-msgstr "Afficher le journal"
-
-msgid "Update now"
-msgstr "Mettre à jour maintenant"
-
-msgid "About"
-msgstr "À propos"
-
-msgid "ATV AutoUpdate"
-msgstr ""
-
-msgid "About ATV AutoUpdate"
-msgstr "À propos d'ATV AutoUpdate"
-
 msgid "Check the traffic light and install all updates now?"
 msgstr "Vérifier le feu et installer toutes les mises à jour maintenant ?"
 
@@ -302,6 +287,15 @@ msgstr "Mise à jour en cours, veuillez patienter..."
 
 msgid "Restart the receiver now?"
 msgstr "Redémarrer le récepteur maintenant ?"
+
+msgid "Close"
+msgstr "Fermer"
+
+msgid "Open"
+msgstr "Ouvrir"
+
+msgid "About ATV AutoUpdate"
+msgstr "À propos d'ATV AutoUpdate"
 
 msgid "Test run"
 msgstr "Test"
@@ -344,9 +338,6 @@ msgstr "Le journal est vide."
 msgid "ATV AutoUpdate log"
 msgstr "Journal ATV AutoUpdate"
 
-msgid "Close"
-msgstr "Fermer"
-
 msgid "Overview"
 msgstr "Aperçu"
 
@@ -355,6 +346,9 @@ msgstr "Détails"
 
 msgid "Automatic online updates on a schedule"
 msgstr "Mises à jour en ligne automatiques planifiées"
+
+msgid "ATV AutoUpdate"
+msgstr ""
 
 msgid "Automatic updates"
 msgstr "Mises à jour automatiques"
@@ -445,3 +439,24 @@ msgstr "Mode test (ne rien installer)"
 
 msgid "Checks the traffic light and the available updates at the start time and writes the result to the log, but installs nothing."
 msgstr "Vérifie le feu et les mises à jour disponibles à l'heure de début et note le résultat dans le journal, mais n'installe rien."
+
+msgid "ATV AutoUpdate: More"
+msgstr "ATV AutoUpdate : Plus"
+
+msgid "Show log"
+msgstr "Afficher le journal"
+
+msgid "What happened on each night: what was installed, why it waited and what went wrong. The yellow button shows the full log."
+msgstr "Ce qui s'est passé chaque nuit : ce qui a été installé, pourquoi il a fallu attendre et ce qui n'a pas fonctionné. La touche jaune affiche le journal complet."
+
+msgid "Update now"
+msgstr "Mettre à jour maintenant"
+
+msgid "Installs all updates right away if the feed traffic light is green, with a backup first if that is on. It does not wait for standby, recordings or timers."
+msgstr "Installe tout de suite toutes les mises à jour si le feu du feed est vert, après une sauvegarde si elle est activée. N'attend ni la veille, ni les enregistrements, ni les minuteries."
+
+msgid "About"
+msgstr "À propos"
+
+msgid "Shows the version, the author, your receiver and its image."
+msgstr "Affiche la version, l'auteur, votre récepteur et son image."

@@ -14,6 +14,7 @@ from datetime import datetime
 from pathlib import Path
 from time import localtime
 from unittest import mock
+from xml.etree.ElementTree import parse
 
 
 def module(name, **attrs):
@@ -156,7 +157,6 @@ def install_stubs():
 	config.misc = types.SimpleNamespace(nextWakeup=types.SimpleNamespace(value="0,-1,-1,0,0,-1,0"))
 	module("Screens")
 	module("Screens.Standby", inStandby=None, inTryQuitMainloop=False, QUIT_SHUTDOWN=1, QUIT_REBOOT=2, QUIT_RESTART=3, Standby=StandbyScreen, TryQuitMainloop=TryQuit)
-	module("Screens.ChoiceBox", ChoiceBox=object)
 	module("Screens.MessageBox", MessageBox=types.SimpleNamespace(TYPE_WARNING=2, TYPE_YESNO=1, TYPE_INFO=1))
 	module("Screens.InfoBar", InfoBar=INFOBAR)
 	module("Screens.Screen", Screen=type("Screen", (), {}))
@@ -1067,6 +1067,33 @@ class ClosedScreenTest(PluginTest):
 		self.assertTrue(updater.rebootPending)
 
 
+class MorePageTest(PluginTest):
+	def setUp(self):
+		super().setUp()
+		self.session = Session()
+
+	def more(self, entry):
+		screen = plugin.AutoUpdateMore.__new__(plugin.AutoUpdateMore)
+		screen.session, closed = self.session, []
+		screen.close = lambda *result: closed.append(result)
+		with mock.patch.object(plugin.AutoUpdateMore, "__getitem__", lambda _screen, _key: mock.Mock(getCurrent=lambda: ("", entry)), create=True):
+			screen.keySelect()
+		return closed
+
+	def test_update_now_goes_back_to_the_settings_page(self):
+		self.assertEqual(self.more(plugin.cfg.moreUpdate), [("update",)])
+		self.assertEqual(self.session.opened, [])
+
+	def test_log_and_about_open_on_top(self):
+		self.assertEqual(self.more(plugin.cfg.moreLog) + self.more(plugin.cfg.moreAbout), [])
+		self.assertEqual(len(self.session.opened), 2)
+
+	def test_every_entry_has_its_setting(self):
+		page = parse(Path(plugin.__file__).parent / "setup.xml").find("setup[@key='ATVAutoUpdateMore']")
+		for item in page:
+			self.assertTrue(hasattr(plugin.cfg, item.text.rsplit(".", 1)[1]), item.text)
+
+
 class BackupTest(PluginTest):
 	"""A backup comes before the install, and without one nothing is installed."""
 
@@ -1255,6 +1282,7 @@ for name in [name for name in vars(PluginTest) if name.startswith("test_")]:
 	setattr(BackupTest, name, None)
 	setattr(SelfCheckTest, name, None)
 	setattr(ClosedScreenTest, name, None)
+	setattr(MorePageTest, name, None)
 
 
 class RealLogTest(RunnerBase):

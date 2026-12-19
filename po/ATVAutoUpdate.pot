@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ATVAutoUpdate\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-19 19:57+0100\n"
+"POT-Creation-Date: 2026-12-19 20:26+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -268,21 +268,6 @@ msgstr ""
 msgid "Checking the feed, please wait..."
 msgstr ""
 
-msgid "Show log"
-msgstr ""
-
-msgid "Update now"
-msgstr ""
-
-msgid "About"
-msgstr ""
-
-msgid "ATV AutoUpdate"
-msgstr ""
-
-msgid "About ATV AutoUpdate"
-msgstr ""
-
 msgid "Check the traffic light and install all updates now?"
 msgstr ""
 
@@ -293,6 +278,15 @@ msgid "Updating, please wait..."
 msgstr ""
 
 msgid "Restart the receiver now?"
+msgstr ""
+
+msgid "Close"
+msgstr ""
+
+msgid "Open"
+msgstr ""
+
+msgid "About ATV AutoUpdate"
 msgstr ""
 
 msgid "Test run"
@@ -336,9 +330,6 @@ msgstr ""
 msgid "ATV AutoUpdate log"
 msgstr ""
 
-msgid "Close"
-msgstr ""
-
 msgid "Overview"
 msgstr ""
 
@@ -346,6 +337,9 @@ msgid "Details"
 msgstr ""
 
 msgid "Automatic online updates on a schedule"
+msgstr ""
+
+msgid "ATV AutoUpdate"
 msgstr ""
 
 msgid "Automatic updates"
@@ -436,4 +430,25 @@ msgid "Test mode (install nothing)"
 msgstr ""
 
 msgid "Checks the traffic light and the available updates at the start time and writes the result to the log, but installs nothing."
+msgstr ""
+
+msgid "ATV AutoUpdate: More"
+msgstr ""
+
+msgid "Show log"
+msgstr ""
+
+msgid "What happened on each night: what was installed, why it waited and what went wrong. The yellow button shows the full log."
+msgstr ""
+
+msgid "Update now"
+msgstr ""
+
+msgid "Installs all updates right away if the feed traffic light is green, with a backup first if that is on. It does not wait for standby, recordings or timers."
+msgstr ""
+
+msgid "About"
+msgstr ""
+
+msgid "Shows the version, the author, your receiver and its image."
 msgstr ""
