@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ATVAutoUpdate\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-18 16:22+0100\n"
+"POT-Creation-Date: 2026-12-19 19:55+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -214,6 +214,14 @@ msgstr ""
 msgid ""
 "Something has changed since the automatic update:\n"
 "%s"
+msgstr ""
+
+#, python-format
+msgid ""
+"The automatic update did not work:\n"
+"%s\n"
+"\n"
+"Some packages may have been updated."
 msgstr ""
 
 #, python-format

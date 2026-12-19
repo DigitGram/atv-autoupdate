@@ -783,6 +783,19 @@ class PluginTest(unittest.TestCase):
 		self.assertEqual(len(POPUPS), 1)
 		self.assertIn("interrupted", POPUPS[0][0])
 
+	def test_the_popup_only_says_as_before_when_that_is_true(self):
+		updater = self.make()
+		Standby.inStandby = None
+		for notice, expected in (
+				({"status": "error", "code": "upgrade_failed", "args": [255], "changed": True}, "Some packages may have been updated."),
+				({"status": "error", "code": "upgrade_failed", "args": [255], "changed": False}, "keeps working as before."),
+				({"status": "error", "code": "low_flash", "args": [3]}, "keeps working as before."),
+				({"code": "no_restart"}, "Please restart it yourself.")):
+			POPUPS.clear()
+			plugin.updateState(notice=notice)
+			updater.showNotice()
+			self.assertTrue(POPUPS[0][0].endswith(expected), (notice, POPUPS[0][0]))
+
 	def test_stale_notice_after_four_weeks(self):
 		updater = self.make()
 		self.now = SLOT - 86400  # Tuesday, nothing due.

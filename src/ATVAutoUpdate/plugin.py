@@ -672,8 +672,13 @@ class AutoUpdater:
 		if notice:
 			updateState(notice=None)
 			details = describe(notice) if isinstance(notice, dict) else str(notice)
-			if isinstance(notice, dict) and notice.get("code") == "selfcheck":
+			code = notice.get("code") if isinstance(notice, dict) else None
+			if code == "selfcheck":
 				text = _("Something has changed since the automatic update:\n%s") % details
+			elif code == "no_restart":
+				text = details  # The update itself worked.
+			elif code == "interrupted" or (code == "upgrade_failed" and needsRestart(notice)):
+				text = _("The automatic update did not work:\n%s\n\nSome packages may have been updated.") % details
 			else:
 				text = _("The automatic update did not work:\n%s\n\nThe receiver keeps working as before.") % details
 			Tools.Notifications.AddPopup(text, MessageBox.TYPE_WARNING, -1, "ATVAutoUpdate")
