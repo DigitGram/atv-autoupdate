@@ -927,7 +927,7 @@ class AutoUpdateSetup(Setup):
 		if getattr(self, "session", None):
 			return False
 		Tools.Notifications.AddPopup(describe(result), MessageBox.TYPE_INFO, -1, "ATVAutoUpdate")
-		if result["status"] == "updated" and cfg.reboot.value:
+		if needsRestart(result) and cfg.reboot.value:
 			updater.rebootPending = True  # Nobody left to ask, so restart in the next standby.
 		return True
 

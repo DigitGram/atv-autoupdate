@@ -1059,6 +1059,13 @@ class ClosedScreenTest(PluginTest):
 		self.assertTrue(updater.rebootPending)
 		self.assertEqual([popup[0] for popup in POPUPS], ["1 update available.", "1 package updated."])
 
+	def test_a_failed_upgrade_restarts_as_well(self):
+		updater = self.make()
+		mock.patch.object(plugin, "updater", updater).start()
+		screen = plugin.AutoUpdateSetup.__new__(plugin.AutoUpdateSetup)
+		screen.updateDone({"status": "error", "code": "upgrade_failed", "args": [255], "changed": True})
+		self.assertTrue(updater.rebootPending)
+
 
 class BackupTest(PluginTest):
 	"""A backup comes before the install, and without one nothing is installed."""
