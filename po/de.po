@@ -446,13 +446,13 @@ msgstr "ATV AutoUpdate: Mehr"
 msgid "Show log"
 msgstr "Log anzeigen"
 
-msgid "What happened on each night: what was installed, why it waited and what went wrong. The yellow button shows the full log."
-msgstr "Was in jeder Nacht passiert ist: was installiert wurde, warum gewartet wurde und was schiefging. Die gelbe Taste zeigt das volle Protokoll."
+msgid "What happened each night: what was installed, why it waited and what went wrong. The yellow button shows the full log."
+msgstr "Was in jeder Nacht passiert ist: was installiert wurde, warum gewartet wurde und was schiefging. Die gelbe Taste zeigt das volle Log."
 
 msgid "Update now"
 msgstr "Jetzt aktualisieren"
 
-msgid "Installs all updates right away if the feed traffic light is green, with a backup first if that is on. It does not wait for standby, recordings or timers."
+msgid "Installs all updates right away if the feed traffic light is green, with a backup first if backups are switched on. It does not wait for standby, recordings or timers."
 msgstr "Installiert bei grüner Feed-Ampel sofort alle Updates, mit Backup vorher, falls eingeschaltet. Es wartet nicht auf Standby, Aufnahmen oder Timer."
 
 msgid "About"

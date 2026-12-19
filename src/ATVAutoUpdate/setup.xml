@@ -20,8 +20,8 @@
 		<item level="0" text="Test mode (install nothing)" description="Checks the traffic light and the available updates at the start time and writes the result to the log, but installs nothing." conditional="config.plugins.atvautoupdate.enabled.value">config.plugins.atvautoupdate.dryrun</item>
 	</setup>
 	<setup key="ATVAutoUpdateMore" title="ATV AutoUpdate: More">
-		<item level="0" text="Show log" description="What happened on each night: what was installed, why it waited and what went wrong. The yellow button shows the full log." conditional="config.plugins.atvautoupdate.moreLog.value is not None">config.plugins.atvautoupdate.moreLog</item>
-		<item level="0" text="Update now" description="Installs all updates right away if the feed traffic light is green, with a backup first if that is on. It does not wait for standby, recordings or timers." conditional="config.plugins.atvautoupdate.moreUpdate.value is not None">config.plugins.atvautoupdate.moreUpdate</item>
+		<item level="0" text="Show log" description="What happened each night: what was installed, why it waited and what went wrong. The yellow button shows the full log." conditional="config.plugins.atvautoupdate.moreLog.value is not None">config.plugins.atvautoupdate.moreLog</item>
+		<item level="0" text="Update now" description="Installs all updates right away if the feed traffic light is green, with a backup first if backups are switched on. It does not wait for standby, recordings or timers." conditional="config.plugins.atvautoupdate.moreUpdate.value is not None">config.plugins.atvautoupdate.moreUpdate</item>
 		<item level="0" text="About" description="Shows the version, the author, your receiver and its image." conditional="config.plugins.atvautoupdate.moreAbout.value is not None">config.plugins.atvautoupdate.moreAbout</item>
 	</setup>
 </setupxml>
