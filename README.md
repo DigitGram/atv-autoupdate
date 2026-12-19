@@ -87,7 +87,7 @@ receiver on over HDMI-CEC after every restart; the plugin skips that for its own
 Five minutes after the next start that follows an update, the plugin compares the receiver with how it was before:
 
 - Are the services that were running before still running, including the softcam?
-- Are the drives still mounted (network shares that openATV mounts on demand are left out), and is there still a network?
+- Are the drives still mounted (network shares are left out), and is there still a network?
 - Is any package half installed, does any plugin no longer load, is there a new crash log?
 
 If something is missing, the next person to switch the receiver on sees a message. Picture and decryption cannot be
@@ -145,9 +145,9 @@ The plugin speaks English, German and French and follows the receiver's language
 
 ## What it does not do
 
-- It never flashes an image. To upgrade to a new openATV version, such as from 7.6 to 8.0, you still have to flash it yourself.
+- It never flashes an image. To upgrade to a new openATV version, for example from 7.6 to 8.0, you still have to flash it yourself.
 - It cannot roll an update back by itself. With a backup, you restore it by hand.
-- It does not choose packages. Like openATV's online update, it installs every update your configured feeds offer, third-party feeds included.
+- It does not choose packages. It installs what your configured feeds offer, by openATV's own rules, third-party feeds included.
 - It does not update itself. Install a new release the same way you installed the first one.
 
 ## Privacy and trust
