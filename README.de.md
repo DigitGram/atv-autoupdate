@@ -213,6 +213,14 @@ Vertraue der Datei nur, wenn gpg eine gültige Signatur meldet, der Fingerabdruc
 | `/etc/enigma2/atv-autoupdate.reboot` | Nur während des Neustarts nach einem Update vorhanden |
 | `/etc/enigma2/atv-autoupdate.installing` | Nur während opkg installiert; bleibt sie liegen, wurde das Update unterbrochen |
 
+## Wie es entstanden ist
+
+ATV AutoUpdate wird von DigitGram entwickelt und gepflegt. Anforderungen, Entwurfsentscheidungen und die laufende Weiterentwicklung bestimmen das Projekt.
+
+Bei der Umsetzung sowie bei Codequalität, Tests, Absicherung und Übersetzungen wurden KI-gestützte Werkzeuge eingesetzt. Alle Änderungen werden vom Autor geprüft und getestet, er ist für das Ergebnis verantwortlich.
+
+Der Code ist offen, die Tests liegen in `tests/`, Issues und Pull Requests sind willkommen.
+
 ## Entwicklung, Unterstützung, Lizenz
 
 Wie man mitmacht, testet und übersetzt, steht in [CONTRIBUTING.md](CONTRIBUTING.md) und im [englischen README](README.md#development).

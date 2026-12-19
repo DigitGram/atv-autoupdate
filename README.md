@@ -221,6 +221,14 @@ shellcheck build.sh po/update-pot.sh
 
 After changing texts in `plugin.py` or `setup.xml`, run `po/update-pot.sh` and translate the new entries. The plugin icons are drawn by `tools/make_icon.py`. CI runs the tests on every push and attaches the `.ipk` to each published release. How to contribute is in [CONTRIBUTING.md](CONTRIBUTING.md).
 
+## How it was made
+
+ATV AutoUpdate is developed and maintained by DigitGram. The project is shaped by its requirements, design decisions and ongoing development.
+
+AI-assisted tools were used during implementation and to support code quality improvements, testing, hardening and translations. All changes are reviewed and tested by the author, who is responsible for the final result.
+
+The code is open, the test suite is available in `tests/`, and issues and pull requests are welcome.
+
 ## Support
 
 ATV AutoUpdate is free and stays free. If it is useful to you, you can support its development on [GitHub Sponsors](https://github.com/sponsors/DigitGram) or [Liberapay](https://liberapay.com/DigitGram). Donations are voluntary and unlock nothing.
