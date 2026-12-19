@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ATVAutoUpdate\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-19 19:55+0100\n"
+"POT-Creation-Date: 2026-12-19 19:57+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -156,10 +156,10 @@ msgid "%(count)d updates are waiting, more than openATV's limit of %(limit)d. op
 msgstr ""
 
 #, python-format
-msgid "Opkg could not hold back packages (exit code %d), so nothing was installed."
+msgid "Some packages could not be held back (opkg exit code %d), so nothing was installed."
 msgstr ""
 
-msgid "The receiver could not restart after the update. Please restart it yourself."
+msgid "The receiver was not restarted after the update. Please restart it yourself."
 msgstr ""
 
 msgid "The last update was interrupted, for example by a power cut."

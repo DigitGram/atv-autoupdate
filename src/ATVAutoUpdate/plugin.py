@@ -222,9 +222,9 @@ def describe(result):
 	elif code == "too_many":
 		text = _("%(count)d updates are waiting, more than openATV's limit of %(limit)d. openATV recommends an online flash in this case.") % {"count": args[0], "limit": args[1] if len(args) > 1 else 0}
 	elif code == "hold_failed":
-		text = _("Opkg could not hold back packages (exit code %d), so nothing was installed.") % args[0]
+		text = _("Some packages could not be held back (opkg exit code %d), so nothing was installed.") % args[0]
 	elif code == "no_restart":
-		text = _("The receiver could not restart after the update. Please restart it yourself.")
+		text = _("The receiver was not restarted after the update. Please restart it yourself.")
 	elif code == "interrupted":
 		text = _("The last update was interrupted, for example by a power cut.")
 	elif code == "stale":
@@ -648,7 +648,7 @@ class AutoUpdater:
 		for timer in getattr(scheduler, "timer_list", []):
 			if timer.disabled or timer.timerType not in SHUTDOWN_TIMERS:
 				continue
-			if 0 < timer.begin - now < margin or timer.begin <= now < timer.end:  # Auto deep standby is a time span.
+			if 0 < timer.begin - now < margin or timer.begin <= now < timer.end:
 				return "shutdown_timer"
 		return ""
 

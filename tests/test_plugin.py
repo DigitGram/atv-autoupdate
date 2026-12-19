@@ -537,7 +537,7 @@ class PluginTest(unittest.TestCase):
 			updater.console.answer("updated", "1 package(s) updated", ["a 1 -> 2"])  # Raised an OSError in the GUI before.
 		self.assertEqual(self.session.opened, [])  # A restart without the flag would start active and switch the TV on.
 		self.assertFalse(updater.rebootPending)
-		self.assertEqual(plugin.describe(plugin.loadState()["notice"]), "The receiver could not restart after the update. Please restart it yourself.")
+		self.assertEqual(plugin.describe(plugin.loadState()["notice"]), "The receiver was not restarted after the update. Please restart it yourself.")
 
 	def test_a_half_written_restart_flag_is_removed(self):
 		updater = self.make()
