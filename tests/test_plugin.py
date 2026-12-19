@@ -1090,6 +1090,7 @@ class MorePageTest(PluginTest):
 
 	def test_every_entry_has_its_setting(self):
 		page = parse(Path(plugin.__file__).parent / "setup.xml").find("setup[@key='ATVAutoUpdateMore']")
+		self.assertEqual(len(page), 3)
 		for item in page:
 			self.assertTrue(hasattr(plugin.cfg, item.text.rsplit(".", 1)[1]), item.text)
 
