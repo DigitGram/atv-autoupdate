@@ -850,6 +850,7 @@ class AutoUpdater:
 				with open(REBOOT_FLAG, "w") as fd:
 					fd.write(str(int(time())))
 			except OSError as err:  # Without the flag the receiver would start active and switch the TV on.
+				removeFile(REBOOT_FLAG)  # A full flash leaves an empty one, which would count for the next start.
 				log(f"No restart after the update: cannot write {REBOOT_FLAG}: {err}")
 				if cfg.notice.value:
 					updateState(notice={"code": "no_restart", "message": "The receiver did not restart after the update"})

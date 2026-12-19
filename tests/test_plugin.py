@@ -539,6 +539,21 @@ class PluginTest(unittest.TestCase):
 		self.assertFalse(updater.rebootPending)
 		self.assertEqual(plugin.describe(plugin.loadState()["notice"]), "The receiver could not restart after the update. Please restart it yourself.")
 
+	def test_a_half_written_restart_flag_is_removed(self):
+		updater = self.make()
+		updater.tick()
+		real = open
+
+		def full(path, mode="r", *args, **kwargs):
+			if path == plugin.REBOOT_FLAG:
+				real(path, "w").close()  # Created, but nothing fits in.
+				raise OSError(28, "No space left on device")
+			return real(path, mode, *args, **kwargs)
+
+		with mock.patch("builtins.open", full):
+			updater.console.answer("updated", "1 package(s) updated")
+		self.assertFalse(Path(plugin.REBOOT_FLAG).exists())
+
 	def test_a_partly_failed_upgrade_restarts_as_well(self):
 		updater = self.make()
 		updater.tick()
