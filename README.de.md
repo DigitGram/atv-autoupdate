@@ -101,6 +101,23 @@ Standby nicht prüfen. Startet Enigma2 gar nicht, greift openATVs eigener Open R
 Die automatischen Updates sind **aus**, bis du sie einschaltest, und der **Testmodus** führt alle Prüfungen durch,
 ohne etwas zu installieren.
 
+## Warum nicht einfach ein Cronjob?
+
+Ein Cronjob mit `opkg update && opkg upgrade` installiert zur eingestellten Zeit alles, was bereitliegt, egal was der Receiver gerade tut. ATV AutoUpdate
+
+- wartet auf eine grüne Feed-Ampel und auf Standby und kommt Aufnahmen, Streams und Abschalt-Timern nicht in die Quere,
+- folgt den Regeln von openATVs eigenem Online-Update, etwa dazu, welche Pakete unangetastet bleiben, und ersetzt BusyBox beim Neustart statt im laufenden System,
+- startet den Receiver danach neu, ohne Fernseher oder AV-Receiver einzuschalten,
+- kann vorher ein Backup machen, prüft den Receiver hinterher und meldet sich, wenn etwas schiefging.
+
+## Was aktualisiert wird
+
+Das, was openATVs Online-Update installieren würde, nach denselben Regeln. Mit den Voreinstellungen von openATV gehören dazu neue Treiber, Softcams, Picons, Bootlogos und Spinner für die Pakete, die du aus einem Feed installiert hast. Einstellungspakete (Senderlisten) bleiben, wie sie sind.
+
+Sicherheitskorrekturen kommen auf demselben Weg, soweit openATV oder ein Fremd-Feed sie veröffentlicht. Dass eine bestimmte Korrektur dabei ist, kann das Plugin nicht versprechen. Eine neue openATV-Version muss man weiterhin selbst flashen.
+
+Ist häufiges Aktualisieren sinnvoll? Jedes Update kann etwas kaputt machen. Die Ampel senkt dieses Risiko, nimmt es aber nicht weg, dafür gibt es das Backup und den Selbstcheck. Wer seltener aktualisieren will, wählt statt jedem Tag einen Tag pro Woche.
+
 ## Von Hand oder automatisch
 
 Von Hand zu aktualisieren ist eine gute Gewohnheit, weil man vorher nachsieht und einen ruhigen Moment wählt. Das

@@ -96,6 +96,23 @@ checked in standby. If Enigma2 does not start at all, openATV 8.0's own Open Rec
 Automatic updates are **off** until you switch them on, and **Test mode** runs the checks without installing
 anything.
 
+## Why not just a cron job?
+
+A cron job that runs `opkg update && opkg upgrade` installs whatever is waiting, at the set time, no matter what the receiver is doing. ATV AutoUpdate
+
+- waits for a green feed traffic light and for standby, and stays out of the way of recordings, streams and shutdown timers,
+- follows the rules of openATV's own online update, for example about which packages to leave alone, and replaces BusyBox during the restart instead of under the running system,
+- restarts the receiver afterwards without switching on the TV or the AV receiver,
+- can make a backup first, checks the receiver afterwards and tells you when something went wrong.
+
+## What gets updated
+
+What openATV's online update would install, by the same rules. With openATV's default settings that includes new drivers, softcams, picons, boot logos and spinners for the packages you have installed from a feed, while settings packages (channel lists) stay as they are.
+
+Security fixes arrive the same way, as far as openATV or a third-party feed publishes them; the plugin cannot promise that a particular fix is among them. A new openATV version still has to be flashed.
+
+Is it wise to update often? Any update can break something. The traffic light lowers that risk but does not remove it, which is what the backup and the self-check are for. If you prefer fewer updates, choose one day a week instead of every day.
+
 ## By hand or automatically
 
 Updating by hand is a good habit, because you check things first and pick a quiet moment. The plugin does the
