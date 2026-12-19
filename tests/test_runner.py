@@ -37,7 +37,7 @@ class RunnerBase(unittest.TestCase):
 
 	def run_runner(self, *args, **env):
 		environment = dict(os.environ, FAKE_DIR=str(self.dir), ATVAU_OPKG=str(self.dir / "opkg"),
-			ATVAU_AMPEL_URL=(self.dir / "ampel.html").as_uri() + "?boxname={box}",
+			ATVAU_AMPEL_URL=(self.dir / "ampel.html").as_uri(),  # No query: Python 3.13.18 takes it for part of the file name.
 			ATVAU_LOG=str(self.dir / "log"), ATVAU_MIN_FREE_MB="1",
 			ATVAU_INSTALLING=str(self.dir / "installing"), ATVAU_BUSYBOX_FLAG=str(self.dir / "busybox_flag"))
 		environment.update(env)
