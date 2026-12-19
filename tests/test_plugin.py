@@ -546,6 +546,13 @@ class PluginTest(unittest.TestCase):
 		self.assertEqual(self.session.opened, [(TryQuit, 2)])
 		self.assertEqual(plugin.loadState()["lastResult"]["code"], "upgrade_failed")
 
+	def test_a_failed_upgrade_that_installed_nothing_does_not_restart(self):
+		updater = self.make()
+		updater.tick()
+		updater.console.answer("error", "opkg upgrade failed (exit 255)", code="upgrade_failed", args=[255], changed=False)
+		self.assertEqual(self.session.opened, [])  # Or a package that fails for good restarts the box every night.
+		self.assertIsNone(plugin.loadState()["selfcheck"])
+
 	def test_other_errors_do_not_restart(self):
 		for code in ("hold_failed", "low_flash", "too_many", "backup_failed"):
 			plugin.updateState(lastSlot=0)

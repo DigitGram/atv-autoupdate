@@ -168,6 +168,11 @@ def parseResult(data):
 	return {"status": "error", "code": "no_answer", "message": "The update helper gave no answer", "packages": []}
 
 
+def needsRestart(result):
+	"""A failed upgrade may still have replaced files, so the receiver restarts then as well."""
+	return result["status"] == "updated" or (result.get("code") == "upgrade_failed" and result.get("changed", True))
+
+
 def describeProblem(kind, name):
 	"""One finding of the self-check, translated."""
 	text = _(PROBLEMS[kind])
@@ -785,7 +790,7 @@ class AutoUpdater:
 		self.endJob()
 		result = parseResult(data)
 		status = result["status"]
-		if self.tookSnapshot and status != "updated" and result.get("code") != "upgrade_failed":
+		if self.tookSnapshot and not needsRestart(result):
 			updateState(selfcheck=None)  # Nothing was installed.
 		if status in SUCCESS:
 			updateState(lastSuccess=int(time()))
@@ -800,8 +805,7 @@ class AutoUpdater:
 				self.nextTry = time() + RETRY_SECONDS
 				return
 			self.finishSlot(slot, result)
-			# A failed upgrade may still have replaced files, so the receiver restarts then as well.
-			if (status == "updated" or result.get("code") == "upgrade_failed") and not dryRun and cfg.reboot.value:
+			if needsRestart(result) and not dryRun and cfg.reboot.value:
 				self.rebootPending = True
 				self.tryReboot()
 		if callback:

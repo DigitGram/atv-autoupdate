@@ -16,7 +16,7 @@ echo "$*" >> "$FAKE_DIR/calls"
 case "$1" in
 	update) echo "$FAKE_UPDATE_OUT"; exit "${FAKE_UPDATE_RC:-0}" ;;
 	list-upgradable) cat "$FAKE_DIR/upgradable"; exit 0 ;;
-	upgrade) [ "$2" = --download-only ] && exit "${FAKE_DOWNLOAD_RC:-0}"; cat > "$FAKE_DIR/stdin"; [ -e "$FAKE_DIR/installing" ] && cat "$FAKE_DIR/installing" > "$FAKE_DIR/marker_seen"; echo "Upgrading enigma2"; exit "${FAKE_UPGRADE_RC:-0}" ;;
+	upgrade) [ "$2" = --download-only ] && exit "${FAKE_DOWNLOAD_RC:-0}"; cat > "$FAKE_DIR/stdin"; [ -e "$FAKE_DIR/installing" ] && cat "$FAKE_DIR/installing" > "$FAKE_DIR/marker_seen"; [ -e "$FAKE_DIR/left" ] && cp "$FAKE_DIR/left" "$FAKE_DIR/upgradable"; echo "Upgrading enigma2"; exit "${FAKE_UPGRADE_RC:-0}" ;;
 	flag) [ "$2" = hold ] && exit "${FAKE_HOLD_RC:-0}"; exit 0 ;;
 esac
 exit 1
@@ -186,6 +186,13 @@ class OpenATVRulesTest(RunnerBase):
 		self.assertEqual(result["status"], "updated")
 		self.assertNotIn("upgrade", self.calls())
 		self.assertTrue((self.dir / "busybox_flag").exists())
+
+
+class FailedUpgradeTest(RunnerBase):
+	def test_tells_whether_anything_was_installed(self):
+		self.assertFalse(self.run_runner("run", "--box", "x", FAKE_UPGRADE_RC="255")["changed"])  # Both still wait.
+		(self.dir / "left").write_text("openatv-base - 1.0 - 1.1\n")  # enigma2 made it, the other one failed.
+		self.assertTrue(self.run_runner("run", "--box", "x", FAKE_UPGRADE_RC="255")["changed"])
 
 
 class LogTest(unittest.TestCase):

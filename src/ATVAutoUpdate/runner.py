@@ -55,9 +55,9 @@ def trim_log():
 		pass
 
 
-def result(status, code, message, args=(), packages=None):
+def result(status, code, message, args=(), packages=None, **more):
 	"""`message` is English for the log, the plugin translates `code` with `args`."""
-	say("RESULT " + json.dumps({"status": status, "code": code, "args": list(args), "message": message, "packages": packages or []}))
+	say("RESULT " + json.dumps({"status": status, "code": code, "args": list(args), "message": message, "packages": packages or [], **more}))
 	return 0
 
 
@@ -208,7 +208,12 @@ def cmd_run(args):
 		return result("retry", "download_failed", "Downloading the updates failed")
 	if rc != 0:
 		log(f"opkg upgrade failed (exit {rc}).")
-		return result("error", "upgrade_failed", f"opkg upgrade failed (exit {rc})", [rc], shown)
+		# Did anything get installed? Only then is a restart worth it: a package that fails for good would
+		# otherwise restart the receiver every night. When in doubt, say yes.
+		list_rc, _, left = upgradable()
+		pending = {package[0] for package in left}
+		changed = rc < 0 or list_rc != 0 or any(package[0] not in pending for package in install)
+		return result("error", "upgrade_failed", f"opkg upgrade failed (exit {rc})", [rc], shown, changed=changed)
 	if busybox:
 		# Picked up by enigma2.sh after Enigma2 quits for a restart or deep standby, as openATV does it.
 		with open(BUSYBOX_FLAG, "w") as fd:
