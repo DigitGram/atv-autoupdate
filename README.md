@@ -181,10 +181,10 @@ There is one package for all receiver models. It is tested with openATV 8.0.1 on
 **One command**, over SSH or telnet on the receiver:
 
 ```sh
-wget -qO /tmp/atv-autoupdate.ipk https://github.com/DigitGram/atv-autoupdate/releases/latest/download/atv-autoupdate.ipk && opkg install /tmp/atv-autoupdate.ipk && init 4 && sleep 2 && init 3
+wget -qO- https://raw.githubusercontent.com/DigitGram/atv-autoupdate/main/install.sh | sh
 ```
 
-The last part restarts the GUI so Enigma2 loads the plugin.
+[The script](install.sh) installs the latest release and restarts the GUI so Enigma2 loads the plugin.
 
 **Or with a USB stick, no terminal needed:**
 
@@ -192,7 +192,7 @@ The last part restarts the GUI so Enigma2 loads the plugin.
 2. Open **File Commander** in the **Plugin Browser**, go to the USB stick, select the `.ipk` file, press **OK** and choose to install the package.
 3. The plugin starts right away and asks whether to open its settings. No restart is needed. After an update of the plugin it asks to restart the GUI instead.
 
-`atv-autoupdate.ipk` and `enigma2-plugin-extensions-atv-autoupdate_<version>_all.ipk` in a release are the same file. The first name never changes, so the command above always gets the newest release.
+`atv-autoupdate.ipk` and `enigma2-plugin-extensions-atv-autoupdate_<version>_all.ipk` in a release are the same file. The first name never changes, so the script above always gets the newest release.
 
 **Set it up:** open **ATV AutoUpdate** in the **Plugin Browser**, switch on **Automatic updates** and save with the green button. The defaults suit most receivers. If yours is usually switched off completely (deep standby), also switch on **Wake from deep standby for updates**.
 
