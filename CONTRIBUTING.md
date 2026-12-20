@@ -41,7 +41,7 @@ How to run the tests and build the package is in the README under "Development".
 ```sh
 python3 -m pyflakes src tests tools
 python3 -m unittest discover -s tests
-shellcheck build.sh po/update-pot.sh
+shellcheck build.sh install.sh po/update-pot.sh
 ./build.sh
 ```
 
