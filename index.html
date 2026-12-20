@@ -193,7 +193,7 @@ h3{color:var(--white)}
   <h2><span lang="en">Install</span><span lang="de">Installieren</span></h2>
   <p class="intro"><span lang="en">One package fits all receiver models.</span><span lang="de">Ein Paket passt für alle Receiver-Modelle.</span></p>
   <h3><span lang="en">One command over SSH or telnet</span><span lang="de">Ein Befehl per SSH oder Telnet</span></h3>
-  <pre><code>wget -qO /tmp/atv-autoupdate.ipk https://github.com/DigitGram/atv-autoupdate/releases/latest/download/atv-autoupdate.ipk &amp;&amp; opkg install /tmp/atv-autoupdate.ipk &amp;&amp; init 4 &amp;&amp; sleep 2 &amp;&amp; init 3</code></pre>
+  <pre><code>wget -qO- https://raw.githubusercontent.com/DigitGram/atv-autoupdate/main/install.sh | sh</code></pre>
   <button type="button" class="btn" id="copy"><span lang="en">Copy</span><span lang="de">Kopieren</span></button>
   <h3><span lang="en">Or with a USB stick, no terminal needed</span><span lang="de">Oder mit einem USB-Stick, ganz ohne Terminal</span></h3>
   <ol lang="en">
