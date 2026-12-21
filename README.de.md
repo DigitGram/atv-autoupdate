@@ -192,7 +192,7 @@ Es gibt ein Paket für alle Receiver-Modelle. Getestet ist es mit openATV 8.0.1 
 wget -qO- https://raw.githubusercontent.com/DigitGram/atv-autoupdate/main/install.sh | sh
 ```
 
-[Das Skript](install.sh) installiert das neueste Release und startet die Oberfläche neu, damit Enigma2 das Plugin lädt.
+[Das Skript](install.sh) installiert das neueste Release und startet die Oberfläche neu, damit Enigma2 das Plugin lädt. Der Neustart wartet nicht auf eine laufende Aufnahme, führe es also aus, wenn keine läuft.
 
 **Oder mit einem USB-Stick, ganz ohne Terminal:**
 
@@ -204,7 +204,7 @@ wget -qO- https://raw.githubusercontent.com/DigitGram/atv-autoupdate/main/instal
 
 **Einrichten:** **ATV AutoUpdate** in der **Plugin-Liste** öffnen, **Automatische Updates** einschalten und mit der grünen Taste speichern. Die Vorgaben passen für die meisten Receiver. Ist deiner nachts ganz ausgeschaltet (Deep-Standby), zusätzlich **Für Updates aus Deep-Standby wecken** einschalten.
 
-**Aktualisieren** geht mit **Mehr > Plugin aktualisieren** oder indem du denselben Befehl noch einmal ausführst.
+**Aktualisieren** geht mit **Mehr > Plugin aktualisieren** oder indem du den Installationsbefehl noch einmal ausführst.
 
 **Selbst bauen** geht auch: `./build.sh` schreibt das Paket nach `dist/` (braucht `msgfmt` aus gettext).
 
