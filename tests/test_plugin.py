@@ -758,6 +758,10 @@ class PluginTest(unittest.TestCase):
 		self.assertEqual(d({"code": "updated", "args": [3]}), "3 packages updated.")
 		self.assertEqual(d({"code": "upgrade_failed", "args": [255]}), "Installing the updates failed (opkg exit code 255).")
 		self.assertEqual(d({"code": "skipped", "reason": {"code": "in_use"}}), "No update in the time window. The receiver is in use.")
+		self.assertEqual(d({"code": "plugin_latest", "args": ["1.2.0"]}), "ATV AutoUpdate 1.2.0 is the newest version.")
+		self.assertEqual(d({"code": "plugin_available", "args": ["1.3.0"]}), "Version 1.3.0 is available.")
+		self.assertEqual(d({"code": "plugin_install_failed", "args": [255]}), "Installing the new version failed (opkg exit code 255).")
+		self.assertEqual(d({"code": "plugin_bad_checksum"}), "The download does not match its checksum, so nothing was installed.")
 		self.assertEqual(d({"message": "fallback"}), "fallback")
 
 	def test_skipped_result_keeps_reason(self):
@@ -1046,6 +1050,49 @@ class PluginTest(unittest.TestCase):
 		self.assertIn("Image: OpenATV 7.6.0", text)
 
 
+class PluginUpdateTest(PluginTest):
+	"""The "Update the plugin" entry asks the helper, and nothing else runs meanwhile."""
+
+	def test_the_helper_looks_up_and_then_installs(self):
+		updater, answers = self.make(), []
+		updater.runPlugin(False, answers.append)
+		self.assertTrue(updater.busy)
+		command = updater.console.answer("available", code="plugin_available", args=["1.3.0"])
+		self.assertIn(f"plugin --current {plugin.VERSION}", command)
+		self.assertNotIn("--install", command)
+		self.assertFalse(updater.busy)
+		updater.runPlugin(True, answers.append)
+		self.assertIn("--install", updater.console.answer("updated", code="plugin_updated", args=["1.3.0"]))
+		self.assertEqual([answer["code"] for answer in answers], ["plugin_available", "plugin_updated"])
+
+	def test_a_running_update_blocks_it(self):
+		updater = self.make()
+		mock.patch.object(plugin, "updater", updater).start()
+		screen = plugin.AutoUpdateSetup.__new__(plugin.AutoUpdateSetup)
+		screen.session = self.session
+		updater.busy = True
+		screen.moreChosen("plugin")
+		self.assertEqual(updater.console.calls, [])
+
+	def test_the_new_version_asks_for_a_restart_even_on_a_closed_screen(self):
+		updater = self.make()
+		Standby.inStandby = None
+		mock.patch.object(plugin, "updater", updater).start()
+		screen = plugin.AutoUpdateSetup.__new__(plugin.AutoUpdateSetup)  # Closed: no session, no widgets.
+		with mock.patch.object(plugin, "installedVersion", lambda: "9.9"):
+			screen.pluginInstalled({"status": "updated", "code": "plugin_updated", "args": ["9.9"]})
+			updater.questionTimer.fire()
+			self.assertIn("9.9", self.session.asked.pop()[1])
+			updater.offerRestart()  # openATV rereads the plugin list later: no second question.
+			self.assertFalse(updater.questionTimer.running)
+
+	def test_a_failure_goes_to_the_tv_when_the_screen_is_gone(self):
+		mock.patch.object(plugin, "updater", self.make()).start()
+		screen = plugin.AutoUpdateSetup.__new__(plugin.AutoUpdateSetup)
+		screen.pluginInstalled({"status": "error", "code": "plugin_bad_checksum", "args": [0]})
+		self.assertEqual([popup[0] for popup in POPUPS][-1], "The download does not match its checksum, so nothing was installed.")
+
+
 class ClosedScreenTest(PluginTest):
 	""""Check now" and "Update now" can finish after their screen is gone."""
 
@@ -1084,13 +1131,17 @@ class MorePageTest(PluginTest):
 		self.assertEqual(self.more(plugin.cfg.moreUpdate), [("update",)])
 		self.assertEqual(self.session.opened, [])
 
+	def test_update_the_plugin_goes_back_to_the_settings_page(self):
+		self.assertEqual(self.more(plugin.cfg.morePlugin), [("plugin",)])
+		self.assertEqual(self.session.opened, [])
+
 	def test_log_and_about_open_on_top(self):
 		self.assertEqual(self.more(plugin.cfg.moreLog) + self.more(plugin.cfg.moreAbout), [])
 		self.assertEqual(len(self.session.opened), 2)
 
 	def test_every_entry_has_its_setting(self):
 		page = parse(Path(plugin.__file__).parent / "setup.xml").find("setup[@key='ATVAutoUpdateMore']")
-		self.assertEqual(len(page), 3)
+		self.assertEqual(len(page), 4)
 		for item in page:
 			self.assertTrue(hasattr(plugin.cfg, item.text.rsplit(".", 1)[1]), item.text)
 
@@ -1284,6 +1335,7 @@ for name in [name for name in vars(PluginTest) if name.startswith("test_")]:
 	setattr(SelfCheckTest, name, None)
 	setattr(ClosedScreenTest, name, None)
 	setattr(MorePageTest, name, None)
+	setattr(PluginUpdateTest, name, None)
 
 
 class RealLogTest(RunnerBase):

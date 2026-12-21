@@ -1,12 +1,15 @@
 """Runs runner.py as a real process against a fake opkg and a fake traffic light page."""
+import hashlib
 import importlib.util
 import json
 import os
 import subprocess
 import sys
 import tempfile
+import threading
 import unittest
 import unittest.mock
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 RUNNER = Path(__file__).resolve().parent.parent / "src" / "ATVAutoUpdate" / "runner.py"
@@ -17,6 +20,7 @@ case "$1" in
 	update) echo "$FAKE_UPDATE_OUT"; exit "${FAKE_UPDATE_RC:-0}" ;;
 	list-upgradable) cat "$FAKE_DIR/upgradable"; exit 0 ;;
 	upgrade) [ "$2" = --download-only ] && exit "${FAKE_DOWNLOAD_RC:-0}"; cat > "$FAKE_DIR/stdin"; [ -e "$FAKE_DIR/installing" ] && cat "$FAKE_DIR/installing" > "$FAKE_DIR/marker_seen"; [ -e "$FAKE_DIR/left" ] && cp "$FAKE_DIR/left" "$FAKE_DIR/upgradable"; echo "Upgrading enigma2"; exit "${FAKE_UPGRADE_RC:-0}" ;;
+	install) cp "$2" "$FAKE_DIR/installed"; exit "${FAKE_INSTALL_RC:-0}" ;;
 	flag) [ "$2" = hold ] && exit "${FAKE_HOLD_RC:-0}"; exit 0 ;;
 esac
 exit 1
@@ -243,3 +247,92 @@ class TimeoutTest(unittest.TestCase):
 
 if __name__ == "__main__":
 	unittest.main()
+
+
+def serve_releases(files, latest="v1.2.0"):
+	"""Acts like GitHub: /latest redirects to the tag page, the assets are plain files."""
+	class Handler(BaseHTTPRequestHandler):
+		def do_GET(self):
+			if self.path == "/releases/latest":
+				self.send_response(302)
+				self.send_header("Location", f"/releases/tag/{latest}")
+				self.end_headers()
+			elif self.path.startswith("/releases/tag/") or self.path in files:
+				self.send_response(200)
+				self.end_headers()
+				self.wfile.write(files.get(self.path, b""))
+			else:
+				self.send_error(404)
+
+		def log_message(self, *args):
+			pass
+
+	server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+	threading.Thread(target=server.serve_forever, daemon=True).start()
+	return server
+
+
+class PluginUpdateTest(RunnerBase):
+	NAME = "enigma2-plugin-extensions-atv-autoupdate_1.2.0_all.ipk"
+
+	def setUp(self):
+		super().setUp()
+		package = b"package bytes"
+		sums = f"{hashlib.sha256(package).hexdigest()}  {self.NAME}\n{'0' * 64}  atv-autoupdate.ipk\n".encode()
+		self.files = {"/releases/download/v1.2.0/SHA256SUMS": sums, f"/releases/download/v1.2.0/{self.NAME}": package}
+		self.serve()
+
+	def serve(self, **options):
+		self.server = serve_releases(self.files, **options)
+		self.addCleanup(self.server.server_close)
+		self.addCleanup(self.server.shutdown)
+		self.releases = f"http://127.0.0.1:{self.server.server_port}/releases"
+
+	def plugin(self, *args, **env):
+		return self.run_runner("plugin", *args, ATVAU_RELEASES_URL=self.releases, **env)
+
+	def test_a_newer_release_is_offered_not_installed(self):
+		result = self.plugin("--current", "1.1.0")
+		self.assertEqual((result["status"], result["code"], result["args"]), ("available", "plugin_available", ["1.2.0"]))
+		self.assertEqual(self.calls(), [])
+
+	def test_versions_compare_as_numbers(self):
+		for current in ("1.2.0", "1.10.0"):
+			result = self.plugin("--current", current, "--install")
+			self.assertEqual((result["status"], result["code"]), ("uptodate", "plugin_latest"))
+		self.assertEqual(self.calls(), [])
+
+	def test_install_hands_the_checked_package_to_opkg(self):
+		result = self.plugin("--current", "1.1.0", "--install")
+		self.assertEqual((result["status"], result["args"]), ("updated", ["1.2.0"]))
+		self.assertEqual(len(self.calls()), 1)
+		self.assertRegex(self.calls()[0], f"^install /.*/{self.NAME}$")
+		self.assertEqual((self.dir / "installed").read_bytes(), b"package bytes")
+
+	def test_a_wrong_checksum_installs_nothing(self):
+		self.files[f"/releases/download/v1.2.0/{self.NAME}"] = b"tampered"
+		self.assertEqual(self.plugin("--current", "1.1.0", "--install")["code"], "plugin_bad_checksum")
+		self.assertEqual(self.calls(), [])
+
+	def test_a_package_missing_from_the_list_installs_nothing(self):
+		self.files["/releases/download/v1.2.0/SHA256SUMS"] = f"{'0' * 64}  atv-autoupdate.ipk\n".encode()
+		self.assertEqual(self.plugin("--current", "1.1.0", "--install")["code"], "plugin_bad_checksum")
+		self.assertEqual(self.calls(), [])
+
+	def test_a_missing_download_installs_nothing(self):
+		del self.files[f"/releases/download/v1.2.0/{self.NAME}"]
+		self.assertEqual(self.plugin("--current", "1.1.0", "--install")["code"], "plugin_download_failed")
+		self.assertEqual(self.calls(), [])
+
+	def test_a_failing_opkg_is_reported(self):
+		result = self.plugin("--current", "1.1.0", "--install", FAKE_INSTALL_RC="2")
+		self.assertEqual((result["code"], result["args"]), ("plugin_install_failed", [2]))
+
+	def test_no_connection(self):
+		result = self.run_runner("plugin", "--current", "1.1.0", ATVAU_RELEASES_URL="http://127.0.0.1:9/releases")
+		self.assertEqual(result["code"], "plugin_check_failed")
+
+	def test_an_odd_release_name_is_never_used(self):
+		self.serve(latest="v1.2")
+		self.assertEqual(self.plugin("--current", "1.1.0", "--install")["code"], "plugin_check_failed")
+		self.assertEqual(self.calls(), [])

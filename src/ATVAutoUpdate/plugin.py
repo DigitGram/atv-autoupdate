@@ -95,7 +95,7 @@ cfg.dryrun = ConfigYesNo(default=False)
 cfg.backup = ConfigYesNo(default=False)
 cfg.backupDrive = DriveSelection(default="auto", choices=[("auto", _("Automatic"))])
 cfg.backups = ConfigSelection(default="3", choices=[str(number) for number in range(1, 6)])
-for menuKey in ("moreLog", "moreUpdate", "moreAbout"):  # Entries of the "More" page, which have no value.
+for menuKey in ("moreLog", "moreUpdate", "morePlugin", "moreAbout"):  # Entries of the "More" page, which have no value.
 	setattr(cfg, menuKey, ConfigSelection(default="go", choices=[("go", " ")]))
 
 updater = None
@@ -110,6 +110,14 @@ REASONS = {
 	"jobs": N_("Background jobs are running."),
 	"updating": N_("An update is still running."),
 	"shutdown_timer": N_("A shutdown or restart timer is due soon."),
+}
+PLUGIN_TEXTS = {
+	"plugin_latest": N_("ATV AutoUpdate %s is the newest version."),
+	"plugin_available": N_("Version %s is available."),
+	"plugin_check_failed": N_("The newest version could not be looked up. Is the receiver online?"),
+	"plugin_download_failed": N_("The new version could not be downloaded."),
+	"plugin_bad_checksum": N_("The download does not match its checksum, so nothing was installed."),
+	"plugin_install_failed": N_("Installing the new version failed (opkg exit code %d)."),
 }
 LIGHTS = {"green": N_("green"), "yellow": N_("yellow"), "red": N_("red")}
 PROBLEMS = {
@@ -196,6 +204,9 @@ def describe(result):
 		text = _(REASONS[code])
 	elif code == "light":
 		text = _("Feed traffic light: %s.") % _(LIGHTS[args[0]]) if args[0] in LIGHTS else _("The feed traffic light could not be read.")
+	elif code in PLUGIN_TEXTS:
+		text = _(PLUGIN_TEXTS[code])
+		text = text % args[0] if "%" in text else text
 	elif code == "list_failed":
 		text = _("The package list could not be read.")
 	elif code == "download_failed":
@@ -525,6 +536,7 @@ class AutoUpdater:
 			self.ask(_("ATV AutoUpdate is installed.\n\nAutomatic updates stay off until you switch them on. Open the settings now?"), self.openSettings)
 
 	def offerRestart(self):
+		"""After an update of the plugin, whether through openATV's plugin list or our own "Update the plugin"."""
 		version = installedVersion()
 		if version != self.offeredVersion:
 			self.offeredVersion = version  # Ask once per version, not after every change of the plugin list.
@@ -706,6 +718,16 @@ class AutoUpdater:
 		if self.tookSnapshot:
 			updateState(selfcheck=snapshot(pluginErrors(), int(time())))
 		self.runHelper("", self.runFinished, (slot, False, callback))
+
+	def runPlugin(self, install, callback):
+		"""Looks up the newest version of this plugin, or installs it. Nothing else runs meanwhile: opkg takes a lock."""
+		self.busy = True
+		command = f"python3 {quote(RUNNER)} plugin --current {quote(installedVersion())}{' --install' if install else ''}"
+		self.console.ePopen(command, self.pluginFinished, callback)
+
+	def pluginFinished(self, data, retval, callback):
+		self.busy = False
+		callback(parseResult(data))
 
 	def runHelper(self, mode, finished, extraArgs):
 		command = f"python3 {quote(RUNNER)} run --box {quote(boxName())} {runnerOptions()} {mode}".rstrip()
@@ -945,13 +967,39 @@ class AutoUpdateSetup(Setup):
 		self.session.openWithCallback(self.moreChosen, AutoUpdateMore)
 
 	def moreChosen(self, action=None):
-		"""Only "Update now" comes back here: its result belongs to this screen."""
-		if action != "update":
+		"""Only "Update now" and "Update the plugin" come back here: their results belong to this screen."""
+		if action not in ("update", "plugin"):
 			return
 		if updater.busy:
 			self.session.open(MessageBox, _("An update run is already in progress."), MessageBox.TYPE_INFO, timeout=5)
+		elif action == "plugin":
+			self.setFootnote(_("Looking for a new version..."))
+			updater.runPlugin(False, self.pluginFound)
+		else:
+			self.session.openWithCallback(self.updateConfirmed, MessageBox, _("Check the traffic light and install all updates now?"), MessageBox.TYPE_YESNO)
+
+	def pluginFound(self, result):
+		if self.closedMeanwhile(result):
 			return
-		self.session.openWithCallback(self.updateConfirmed, MessageBox, _("Check the traffic light and install all updates now?"), MessageBox.TYPE_YESNO)
+		self.selectionChanged()
+		if result["code"] == "plugin_available":
+			self.session.openWithCallback(self.pluginConfirmed, MessageBox, describe(result) + "\n\n" + _("Download and install it now?"), MessageBox.TYPE_YESNO)
+		else:
+			self.session.open(MessageBox, describe(result), MessageBox.TYPE_INFO)
+
+	def pluginConfirmed(self, answer):
+		if answer:
+			self.setFootnote(_("Installing the new version..."))
+			updater.runPlugin(True, self.pluginInstalled)
+
+	def pluginInstalled(self, result):
+		if result["status"] == "updated":
+			if getattr(self, "session", None):
+				self.selectionChanged()
+			updater.offerRestart()  # Asks on whichever screen is up, also when this one is gone.
+		elif not self.closedMeanwhile(result):
+			self.selectionChanged()
+			self.session.open(MessageBox, describe(result), MessageBox.TYPE_INFO)
 
 	def updateConfirmed(self, answer):
 		if answer:
@@ -990,6 +1038,8 @@ class AutoUpdateMore(Setup):
 			self.session.open(AutoUpdateLog)
 		elif entry is cfg.moreUpdate:
 			self.close("update")
+		elif entry is cfg.morePlugin:
+			self.close("plugin")
 		elif entry is cfg.moreAbout:
 			self.session.open(MessageBox, aboutText(), MessageBox.TYPE_INFO, title=_("About ATV AutoUpdate"))
 

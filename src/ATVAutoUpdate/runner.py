@@ -6,13 +6,17 @@ The last line of stdout is "RESULT <json>", which the plugin reads.
 
 Usage:
   runner.py run --box BOXNAME [--dry-run | --check] [--hold CATEGORIES] [--distro NAME] [--limit N] [--conffiles Y|N]
+  runner.py plugin --current VERSION [--install]
 """
 import argparse
+import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 from urllib.request import urlopen
 
@@ -22,6 +26,9 @@ LOG_FILE = os.environ.get("ATVAU_LOG", "/etc/enigma2/atv-autoupdate.log")
 INSTALLING_FLAG = os.environ.get("ATVAU_INSTALLING", "/etc/enigma2/atv-autoupdate.installing")
 BUSYBOX_FLAG = os.environ.get("ATVAU_BUSYBOX_FLAG", "/etc/enigma2/.busybox_update_required")
 MIN_FREE_MB = int(os.environ.get("ATVAU_MIN_FREE_MB", "30"))
+RELEASES_URL = os.environ.get("ATVAU_RELEASES_URL", "https://github.com/DigitGram/atv-autoupdate/releases")
+PACKAGE = "enigma2-plugin-extensions-atv-autoupdate_{version}_all.ipk"
+MAX_DOWNLOAD_BYTES = 5 * 1024 * 1024
 LOG_KEEP_LINES = 1000
 
 
@@ -223,9 +230,60 @@ def cmd_run(args):
 	return result("updated", "updated", f"{len(shown)} package(s) updated", [len(shown)], shown)
 
 
+def version_tuple(text):
+	return tuple(int(part) for part in text.split("."))
+
+
+def download(url):
+	with urlopen(url, timeout=30) as fd:
+		data = fd.read(MAX_DOWNLOAD_BYTES + 1)
+	if len(data) > MAX_DOWNLOAD_BYTES:
+		raise ValueError(f"{url} is larger than {MAX_DOWNLOAD_BYTES} bytes")
+	return data
+
+
+def cmd_plugin(args):
+	"""Looks up the newest release and installs it with --install. GitHub redirects /latest to the tag page.
+	The checksum catches a broken download, not a hijacked account: the receiver has no gpg to check the signature."""
+	try:
+		with urlopen(f"{RELEASES_URL}/latest", timeout=20) as fd:
+			version = fd.geturl().rsplit("/", 1)[-1].lstrip("v")
+		if not re.fullmatch(r"\d+\.\d+\.\d+", version):  # It goes into a URL and a file name below.
+			raise ValueError(f"unexpected release {version!r}")
+	except Exception as err:
+		return result("error", "plugin_check_failed", f"Could not look up the newest version: {err}")
+	if version_tuple(version) <= version_tuple(args.current):
+		return result("uptodate", "plugin_latest", f"{args.current} is the newest version", [args.current])
+	if not args.install:
+		return result("available", "plugin_available", f"Version {version} is available", [version])
+
+	name = PACKAGE.format(version=version)
+	try:
+		sums = download(f"{RELEASES_URL}/download/v{version}/SHA256SUMS").decode(errors="replace")
+		package = download(f"{RELEASES_URL}/download/v{version}/{name}")
+	except Exception as err:
+		return result("error", "plugin_download_failed", f"Could not download version {version}: {err}")
+	listed = [line.split() for line in sums.splitlines()]
+	expected = next((parts[0] for parts in listed if len(parts) == 2 and parts[1].lstrip("*") == name), None)
+	if expected != hashlib.sha256(package).hexdigest():
+		return result("error", "plugin_bad_checksum", f"The download of version {version} does not match its checksum")
+	with tempfile.TemporaryDirectory() as folder:
+		path = os.path.join(folder, name)
+		with open(path, "wb") as fd:
+			fd.write(package)
+		rc, out = opkg("install", path, timeout=300)
+	if rc != 0:
+		say(out)
+		return result("error", "plugin_install_failed", f"opkg install failed (exit {rc})", [rc])
+	return result("updated", "plugin_updated", f"Version {version} installed", [version])
+
+
 def main(argv=None):
 	parser = argparse.ArgumentParser()
 	sub = parser.add_subparsers(dest="command", required=True)
+	plugin = sub.add_parser("plugin", help="look up the newest plugin release, and install it with --install")
+	plugin.add_argument("--current", required=True)
+	plugin.add_argument("--install", action="store_true")
 	run = sub.add_parser("run")
 	run.add_argument("--box", required=True)
 	run.add_argument("--dry-run", action="store_true")
@@ -236,7 +294,7 @@ def main(argv=None):
 	run.add_argument("--conffiles", choices=("Y", "N"), default="N", help="answer when opkg asks about a modified config file")
 	args = parser.parse_args(argv)
 	try:
-		return cmd_run(args)
+		return cmd_run(args) if args.command == "run" else cmd_plugin(args)
 	except Exception as err:  # Never leave the plugin without a result line.
 		log(f"Unexpected error: {err!r}")
 		return result("error", "unexpected", f"Unexpected error: {err}", [str(err)])
