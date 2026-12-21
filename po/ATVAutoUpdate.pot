@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ATVAutoUpdate\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-19 20:41+0100\n"
+"POT-Creation-Date: 2026-12-21 21:42+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -68,6 +68,27 @@ msgid "An update is still running."
 msgstr ""
 
 msgid "A shutdown or restart timer is due soon."
+msgstr ""
+
+#, python-format
+msgid "ATV AutoUpdate %s is the newest version."
+msgstr ""
+
+#, python-format
+msgid "Version %s is available."
+msgstr ""
+
+msgid "The newest version could not be looked up. Is the receiver online?"
+msgstr ""
+
+msgid "The new version could not be downloaded."
+msgstr ""
+
+msgid "The download does not match its checksum, so nothing was installed."
+msgstr ""
+
+#, python-format
+msgid "Installing the new version failed (opkg exit code %d)."
 msgstr ""
 
 msgid "green"
@@ -268,7 +289,16 @@ msgstr ""
 msgid "Checking the feed, please wait..."
 msgstr ""
 
+msgid "Looking for a new version..."
+msgstr ""
+
 msgid "Check the traffic light and install all updates now?"
+msgstr ""
+
+msgid "Download and install it now?"
+msgstr ""
+
+msgid "Installing the new version..."
 msgstr ""
 
 msgid "Backing up and updating, this takes a while..."
@@ -445,6 +475,12 @@ msgid "Update now"
 msgstr ""
 
 msgid "Installs all updates right away if the feed traffic light is green, with a backup first if backups are switched on. It does not wait for standby, recordings or timers."
+msgstr ""
+
+msgid "Update the plugin"
+msgstr ""
+
+msgid "Looks up the newest version of ATV AutoUpdate on GitHub and installs it if you agree. This is the only time the plugin contacts GitHub."
 msgstr ""
 
 msgid "About"

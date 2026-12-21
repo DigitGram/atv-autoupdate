@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ATVAutoUpdate\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-19 20:26+0100\n"
+"POT-Creation-Date: 2026-12-21 21:42+0100\n"
 "Language: fr\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -61,6 +61,27 @@ msgstr "Une mise à jour est encore en cours."
 
 msgid "A shutdown or restart timer is due soon."
 msgstr "Un programmateur d'arrêt ou de redémarrage est imminent."
+
+#, python-format
+msgid "ATV AutoUpdate %s is the newest version."
+msgstr "ATV AutoUpdate %s est la version la plus récente."
+
+#, python-format
+msgid "Version %s is available."
+msgstr "La version %s est disponible."
+
+msgid "The newest version could not be looked up. Is the receiver online?"
+msgstr "La dernière version n'a pas pu être consultée. Le récepteur est-il en ligne ?"
+
+msgid "The new version could not be downloaded."
+msgstr "La nouvelle version n'a pas pu être téléchargée."
+
+msgid "The download does not match its checksum, so nothing was installed."
+msgstr "Le téléchargement ne correspond pas à sa somme de contrôle, rien n'a donc été installé."
+
+#, python-format
+msgid "Installing the new version failed (opkg exit code %d)."
+msgstr "L'installation de la nouvelle version a échoué (code de sortie opkg %d)."
 
 msgid "green"
 msgstr "vert"
@@ -276,8 +297,17 @@ msgstr "Une mise à jour est déjà en cours."
 msgid "Checking the feed, please wait..."
 msgstr "Vérification du feed, veuillez patienter..."
 
+msgid "Looking for a new version..."
+msgstr "Recherche d'une nouvelle version..."
+
 msgid "Check the traffic light and install all updates now?"
 msgstr "Vérifier le feu et installer toutes les mises à jour maintenant ?"
+
+msgid "Download and install it now?"
+msgstr "La télécharger et l'installer maintenant ?"
+
+msgid "Installing the new version..."
+msgstr "Installation de la nouvelle version..."
 
 msgid "Backing up and updating, this takes a while..."
 msgstr "Sauvegarde et mise à jour, cela prend un moment..."
@@ -454,6 +484,12 @@ msgstr "Mettre à jour maintenant"
 
 msgid "Installs all updates right away if the feed traffic light is green, with a backup first if backups are switched on. It does not wait for standby, recordings or timers."
 msgstr "Installe tout de suite toutes les mises à jour si le feu du feed est vert, après une sauvegarde si elle est activée. N'attend ni la veille, ni les enregistrements, ni les minuteries."
+
+msgid "Update the plugin"
+msgstr "Mettre à jour le plugin"
+
+msgid "Looks up the newest version of ATV AutoUpdate on GitHub and installs it if you agree. This is the only time the plugin contacts GitHub."
+msgstr "Cherche la dernière version d'ATV AutoUpdate sur GitHub et l'installe si vous êtes d'accord. C'est le seul moment où le plugin contacte GitHub."
 
 msgid "About"
 msgstr "À propos"
