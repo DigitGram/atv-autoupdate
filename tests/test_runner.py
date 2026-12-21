@@ -245,10 +245,6 @@ class TimeoutTest(unittest.TestCase):
 		self.assertIn("opkg upgrade took longer than 0.5 s", out)
 
 
-if __name__ == "__main__":
-	unittest.main()
-
-
 def serve_releases(files, latest="v1.2.0"):
 	"""Acts like GitHub: /latest redirects to the tag page, the assets are plain files."""
 	class Handler(BaseHTTPRequestHandler):
@@ -336,3 +332,7 @@ class PluginUpdateTest(RunnerBase):
 		self.serve(latest="v1.2")
 		self.assertEqual(self.plugin("--current", "1.1.0", "--install")["code"], "plugin_check_failed")
 		self.assertEqual(self.calls(), [])
+
+
+if __name__ == "__main__":
+	unittest.main()
