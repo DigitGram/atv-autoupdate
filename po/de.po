@@ -70,8 +70,8 @@ msgstr "ATV AutoUpdate %s ist die neueste Version."
 msgid "Version %s is available."
 msgstr "Version %s ist verfügbar."
 
-msgid "The newest version could not be looked up. Is the receiver online?"
-msgstr "Die neueste Version konnte nicht abgefragt werden. Ist der Receiver online?"
+msgid "Could not check for a new version. Is the receiver online?"
+msgstr "Die Suche nach einer neuen Version ist fehlgeschlagen. Ist der Receiver online?"
 
 msgid "The new version could not be downloaded."
 msgstr "Die neue Version konnte nicht heruntergeladen werden."

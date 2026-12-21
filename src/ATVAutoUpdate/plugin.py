@@ -114,7 +114,7 @@ REASONS = {
 PLUGIN_TEXTS = {
 	"plugin_latest": N_("ATV AutoUpdate %s is the newest version."),
 	"plugin_available": N_("Version %s is available."),
-	"plugin_check_failed": N_("The newest version could not be looked up. Is the receiver online?"),
+	"plugin_check_failed": N_("Could not check for a new version. Is the receiver online?"),
 	"plugin_download_failed": N_("The new version could not be downloaded."),
 	"plugin_bad_checksum": N_("The download does not match its checksum, so nothing was installed."),
 	"plugin_install_failed": N_("Installing the new version failed (opkg exit code %d)."),
@@ -535,10 +535,10 @@ class AutoUpdater:
 		if not cfg.enabled.value:
 			self.ask(_("ATV AutoUpdate is installed.\n\nAutomatic updates stay off until you switch them on. Open the settings now?"), self.openSettings)
 
-	def offerRestart(self):
+	def offerRestart(self, again=False):
 		"""After an update of the plugin, whether through openATV's plugin list or our own "Update the plugin"."""
 		version = installedVersion()
-		if version != self.offeredVersion:
+		if again or version != self.offeredVersion:
 			self.offeredVersion = version  # Ask once per version, not after every change of the plugin list.
 			self.ask(_("ATV AutoUpdate was updated to version %s.\n\nThe new version takes effect after a GUI restart. Restart the GUI now?") % version, self.restartGui)
 
@@ -722,12 +722,19 @@ class AutoUpdater:
 	def runPlugin(self, install, callback):
 		"""Looks up the newest version of this plugin, or installs it. Nothing else runs meanwhile: opkg takes a lock."""
 		self.busy = True
+		if install:
+			self.addJob()  # So openATV asks before it restarts or switches off during the installation.
 		command = f"python3 {quote(RUNNER)} plugin --current {quote(installedVersion())}{' --install' if install else ''}"
 		self.console.ePopen(command, self.pluginFinished, callback)
 
 	def pluginFinished(self, data, retval, callback):
 		self.busy = False
-		callback(parseResult(data))
+		self.endJob()
+		result = parseResult(data)
+		if result["status"] == "error":  # Only the debug log: the run log would show it as a run of its own.
+			for line in (data or "").strip().splitlines()[-8:]:
+				print(f"[ATVAutoUpdate] Plugin update: {line}")
+		callback(result)
 
 	def runHelper(self, mode, finished, extraArgs):
 		command = f"python3 {quote(RUNNER)} run --box {quote(boxName())} {runnerOptions()} {mode}".rstrip()
@@ -970,25 +977,32 @@ class AutoUpdateSetup(Setup):
 		"""Only "Update now" and "Update the plugin" come back here: their results belong to this screen."""
 		if action not in ("update", "plugin"):
 			return
-		if updater.busy:
-			self.session.open(MessageBox, _("An update run is already in progress."), MessageBox.TYPE_INFO, timeout=5)
-		elif action == "plugin":
+		if self.updateRunning():
+			return
+		if action == "plugin":
 			self.setFootnote(_("Looking for a new version..."))
 			updater.runPlugin(False, self.pluginFound)
 		else:
 			self.session.openWithCallback(self.updateConfirmed, MessageBox, _("Check the traffic light and install all updates now?"), MessageBox.TYPE_YESNO)
 
+	def updateRunning(self):
+		if updater.busy:
+			self.session.open(MessageBox, _("An update run is already in progress."), MessageBox.TYPE_INFO, timeout=5)
+		return updater.busy
+
 	def pluginFound(self, result):
 		if self.closedMeanwhile(result):
 			return
 		self.selectionChanged()
-		if result["code"] == "plugin_available":
+		if result["code"] == "plugin_latest" and installedVersion() != VERSION:
+			updater.offerRestart(again=True)  # An earlier question was declined: this version is not running yet.
+		elif result["code"] == "plugin_available":
 			self.session.openWithCallback(self.pluginConfirmed, MessageBox, describe(result) + "\n\n" + _("Download and install it now?"), MessageBox.TYPE_YESNO)
 		else:
 			self.session.open(MessageBox, describe(result), MessageBox.TYPE_INFO)
 
 	def pluginConfirmed(self, answer):
-		if answer:
+		if answer and not self.updateRunning():
 			self.setFootnote(_("Installing the new version..."))
 			updater.runPlugin(True, self.pluginInstalled)
 
@@ -1002,7 +1016,7 @@ class AutoUpdateSetup(Setup):
 			self.session.open(MessageBox, describe(result), MessageBox.TYPE_INFO)
 
 	def updateConfirmed(self, answer):
-		if answer:
+		if answer and not self.updateRunning():
 			self.setFootnote(_("Backing up and updating, this takes a while...") if cfg.backup.value else _("Updating, please wait..."))
 			updater.startRun(None, dryRun=False, callback=self.updateDone)
 

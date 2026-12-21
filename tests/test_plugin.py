@@ -1093,6 +1093,66 @@ class PluginUpdateTest(PluginTest):
 		self.assertEqual([popup[0] for popup in POPUPS][-1], "The download does not match its checksum, so nothing was installed.")
 
 
+	def test_the_installation_is_a_job_so_openatv_asks_before_a_shutdown(self):
+		updater = self.make()
+		updater.runPlugin(False, lambda result: None)
+		self.assertEqual(plugin.job_manager.getPendingJobs(), [])  # Looking up changes nothing.
+		updater.console.answer("uptodate", code="plugin_latest", args=["1.0"])
+		updater.runPlugin(True, lambda result: None)
+		self.assertEqual([job.name for job in plugin.job_manager.getPendingJobs()], ["ATV AutoUpdate"])
+		updater.console.answer("updated", code="plugin_updated", args=["9.9"])
+		self.assertEqual(plugin.job_manager.getPendingJobs(), [])
+
+	def test_the_reason_of_a_failure_reaches_the_debug_log(self):
+		updater = self.make()
+		updater.runPlugin(True, lambda result: None)
+		with mock.patch("builtins.print") as printed:
+			updater.console.answer("error", code="plugin_install_failed", args=[255], message="Cannot unpack")
+		self.assertIn("Cannot unpack", printed.call_args_list[-1][0][0])
+		self.assertFalse(Path(plugin.LOG_FILE).exists())  # The run log would show it as a run of its own.
+
+	def screen(self, updater):
+		mock.patch.object(plugin, "updater", updater).start()
+		for name in ("selectionChanged", "setFootnote"):
+			mock.patch.object(plugin.AutoUpdateSetup, name, lambda *args: None, create=True).start()
+		screen = plugin.AutoUpdateSetup.__new__(plugin.AutoUpdateSetup)
+		screen.session = self.session
+		return screen
+
+	def test_a_new_version_asks_before_it_installs(self):
+		updater = self.make()
+		screen = self.screen(updater)
+		screen.pluginFound({"status": "available", "code": "plugin_available", "args": ["9.9"]})
+		callback, text = self.session.asked.pop()
+		self.assertIn("9.9", text)
+		self.assertEqual(updater.console.calls, [])
+		callback(False)
+		self.assertEqual(updater.console.calls, [])
+		callback(True)
+		self.assertIn("--install", updater.console.calls[0][0])
+
+	def test_nothing_is_installed_while_an_update_runs(self):
+		updater = self.make()
+		screen = self.screen(updater)
+		updater.busy = True
+		screen.pluginConfirmed(True)
+		screen.updateConfirmed(True)
+		self.assertEqual(updater.console.calls, [])
+		self.assertEqual(len(self.session.opened), 2)  # The notice, twice.
+
+	def test_a_declined_restart_is_offered_again(self):
+		updater = self.make()
+		Standby.inStandby = None
+		screen = self.screen(updater)
+		with mock.patch.object(plugin, "installedVersion", lambda: "9.9"):
+			updater.offerRestart()
+			updater.questionTimer.fire()
+			self.session.asked.pop()[0](False)
+			screen.pluginFound({"status": "uptodate", "code": "plugin_latest", "args": ["9.9"]})
+			updater.questionTimer.fire()
+			self.assertIn("9.9", self.session.asked.pop()[1])
+
+
 class ClosedScreenTest(PluginTest):
 	""""Check now" and "Update now" can finish after their screen is gone."""
 
