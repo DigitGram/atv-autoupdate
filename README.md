@@ -165,12 +165,15 @@ The plugin speaks English, German and French and follows the receiver's language
 - It never flashes an image. To upgrade to a new openATV version, for example from 7.6 to 8.0, you still have to flash it yourself.
 - It cannot roll an update back by itself. With a backup, you restore it by hand.
 - It does not choose packages. It installs what your configured feeds offer, by openATV's own rules, third-party feeds included.
-- It does not update itself. Install a new release the same way you installed the first one.
+- It never updates itself. Use **More > Update the plugin** to get a new release, or install it the way you installed the first one.
 
 ## Privacy and trust
 
 - It contacts openATV's traffic light server (the same request the Software update screen makes, with your
   receiver model) and the feeds you already have. No telemetry, no accounts, no open ports, no extra feeds.
+  The one exception is GitHub, and only when you press **More > Update the plugin**. Its download is checked
+  against the checksum of the release. That catches a broken download, but not a hijacked account: the receiver
+  has no gpg to check the signature, so [verify it by hand](#verify-the-download) if that matters to you.
 - It is a small amount of plain Python that you can read, with automated tests. No compiled code.
 - Releases are signed, see [Verify the download](#verify-the-download).
 
@@ -195,6 +198,8 @@ wget -qO- https://raw.githubusercontent.com/DigitGram/atv-autoupdate/main/instal
 `atv-autoupdate.ipk` and `enigma2-plugin-extensions-atv-autoupdate_<version>_all.ipk` in a release are the same file. The first name never changes, so the script above always gets the newest release.
 
 **Set it up:** open **ATV AutoUpdate** in the **Plugin Browser**, switch on **Automatic updates** and save with the green button. The defaults suit most receivers. If yours is usually switched off completely (deep standby), also switch on **Wake from deep standby for updates**.
+
+**Update it** with **More > Update the plugin**, or run the same command again.
 
 **Build it yourself** instead: `./build.sh` writes the package to `dist/` (needs `msgfmt` from gettext).
 

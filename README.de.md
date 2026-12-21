@@ -171,11 +171,14 @@ Das Plugin spricht Deutsch, Englisch und Französisch und folgt der Sprache des 
 - Es flasht nie ein Image. Für einen Versionssprung, etwa von 7.6 auf 8.0, muss man weiterhin selbst flashen.
 - Es kann ein Update nicht von allein zurücknehmen. Mit Backup spielt man es von Hand zurück.
 - Es wählt keine Pakete aus. Wie openATVs Online-Update aktualisiert es, was deine eingerichteten Feeds anbieten, auch die von Drittanbietern.
-- Es aktualisiert sich nicht selbst. Eine neue Version installierst du wie die erste.
+- Es aktualisiert sich nie von allein. Eine neue Version holst du mit **Mehr > Plugin aktualisieren** oder installierst sie wie die erste.
 
 ## Datenschutz und Vertrauen
 
 - Es spricht nur mit openATVs Ampel-Server (dieselbe Abfrage wie beim Software-Update, mit deinem Receiver-Modell) und den Feeds, die du schon hast. Keine Telemetrie, keine Konten, keine offenen Ports, keine zusätzlichen Feeds.
+  Die einzige Ausnahme ist GitHub, und nur, wenn du **Mehr > Plugin aktualisieren** drückst. Der Download wird mit der
+  Prüfsumme des Releases verglichen. Das erkennt einen kaputten Download, aber keinen gekaperten Account: Der Receiver
+  hat kein gpg, um die Signatur zu prüfen. Wem das wichtig ist, [prüft den Download von Hand](#download-prüfen).
 - Es ist eine überschaubare Menge lesbares Python mit automatischen Tests. Kein kompilierter Code.
 - Die Releases sind signiert, siehe [Download prüfen](#download-prüfen).
 
@@ -200,6 +203,8 @@ wget -qO- https://raw.githubusercontent.com/DigitGram/atv-autoupdate/main/instal
 `atv-autoupdate.ipk` und `enigma2-plugin-extensions-atv-autoupdate_<Version>_all.ipk` sind in einem Release dieselbe Datei. Der erste Name ändert sich nie, deshalb holt das Skript oben immer das neueste Release.
 
 **Einrichten:** **ATV AutoUpdate** in der **Plugin-Liste** öffnen, **Automatische Updates** einschalten und mit der grünen Taste speichern. Die Vorgaben passen für die meisten Receiver. Ist deiner nachts ganz ausgeschaltet (Deep-Standby), zusätzlich **Für Updates aus Deep-Standby wecken** einschalten.
+
+**Aktualisieren** geht mit **Mehr > Plugin aktualisieren** oder indem du denselben Befehl noch einmal ausführst.
 
 **Selbst bauen** geht auch: `./build.sh` schreibt das Paket nach `dist/` (braucht `msgfmt` aus gettext).
 
