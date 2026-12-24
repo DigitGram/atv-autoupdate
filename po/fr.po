@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ATVAutoUpdate\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-21 21:42+0100\n"
+"POT-Creation-Date: 2026-12-24 22:44+0100\n"
 "Language: fr\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -61,6 +61,9 @@ msgstr "Une mise à jour est encore en cours."
 
 msgid "A shutdown or restart timer is due soon."
 msgstr "Un programmateur d'arrêt ou de redémarrage est imminent."
+
+msgid "The backup took until the end of the time window."
+msgstr "La sauvegarde a duré jusqu'à la fin de la plage horaire."
 
 #, python-format
 msgid "ATV AutoUpdate %s is the newest version."

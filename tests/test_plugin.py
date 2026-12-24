@@ -1302,7 +1302,7 @@ class BackupTest(PluginTest):
 		self.assertNotIn("--check", command)
 
 	def backupTakingUntil(self, seconds):
-		"""A run whose backup is done `seconds` after the slot. Returns the updater and the retry command, if any."""
+		"""A run whose backup is done `seconds` after the slot. Returns the updater."""
 		updater = self.make()
 		self.now = SLOT + 600
 		updater.tick()
@@ -1321,9 +1321,13 @@ class BackupTest(PluginTest):
 				updater.console.answer("updated")
 			else:
 				self.assertEqual(plugin.job_manager.getPendingJobs(), [])
+				log = Path(plugin.LOG_FILE).read_text()
+				self.assertIn("The time window is over or the settings changed during the backup", log)
 				updater.tick()  # The window is over: the slot is given up, not run later.
 				self.assertEqual(plugin.loadState()["lastSlot"], SLOT)
 				self.assertEqual(updater.console.calls, [])
+				self.assertIn("No update in the time window (The backup took until the end of the time window.).", Path(plugin.LOG_FILE).read_text())
+				self.assertEqual(plugin.describe(plugin.loadState()["lastResult"]), "No update in the time window. The backup took until the end of the time window.")
 
 	def test_switching_the_automatic_updates_off_during_the_backup_stops_before_the_install(self):
 		updater = self.backupTakingUntil(1200)
@@ -1342,6 +1346,8 @@ class BackupTest(PluginTest):
 		self.addCleanup(setattr, plugin.cfg.dryrun, "value", False)
 		self.backupRan(updater)
 		self.assertEqual(updater.console.calls, [])
+		self.assertFalse(updater.busy)
+		self.assertEqual(plugin.job_manager.getPendingJobs(), [])
 
 	def test_update_now_backs_up_once(self):
 		updater = self.make()

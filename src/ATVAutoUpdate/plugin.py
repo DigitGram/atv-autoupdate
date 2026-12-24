@@ -110,6 +110,7 @@ REASONS = {
 	"jobs": N_("Background jobs are running."),
 	"updating": N_("An update is still running."),
 	"shutdown_timer": N_("A shutdown or restart timer is due soon."),
+	"window_over": N_("The backup took until the end of the time window."),
 }
 PLUGIN_TEXTS = {
 	"plugin_latest": N_("ATV AutoUpdate %s is the newest version."),
@@ -794,7 +795,8 @@ class AutoUpdater:
 		self.endJob()
 		if slot is not None and not self.slotStillOpen(slot):
 			self.busy = False  # The slot stays open, so switching the automatic updates on again in time still installs.
-			log("The schedule changed during the backup, so nothing is installed now.")
+			self.lastBlock = {"code": "window_over", "message": REASONS["window_over"]} if cfg.enabled.value and not cfg.dryrun.value else {}
+			log("The time window is over or the settings changed during the backup, so nothing is installed now.")
 			return
 		if slot is not None:  # Someone may have switched the receiver on in the meantime.
 			reason = self.blockReason()
