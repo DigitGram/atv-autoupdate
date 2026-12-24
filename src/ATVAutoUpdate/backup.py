@@ -8,7 +8,7 @@ from glob import glob
 from os import listdir, remove
 from os.path import dirname, exists, getsize, isdir, ismount, join, realpath
 from shutil import disk_usage
-from zipfile import BadZipFile, ZipFile
+from zipfile import ZipFile
 
 MEDIA = "/media"
 SKIP = ("net", "autofs", "upnp")
@@ -49,7 +49,7 @@ def readable(path):
 	try:
 		with ZipFile(path) as archive:
 			return bool(archive.namelist())
-	except (OSError, BadZipFile):
+	except Exception:  # zipfile raises more than BadZipFile on damaged data.
 		return False
 
 

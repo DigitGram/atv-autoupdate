@@ -1,4 +1,5 @@
 """Tests backup.py: which drive, which file counts as the new backup, and what may be deleted."""
+import shutil
 import sys
 import tempfile
 import types
@@ -14,6 +15,7 @@ import backup  # noqa: E402  Pure Python, imported without the plugin package an
 class BackupFilesTest(unittest.TestCase):
 	def setUp(self):
 		self.drive = Path(tempfile.mkdtemp())
+		self.addCleanup(shutil.rmtree, self.drive, ignore_errors=True)  # The zips are real and big, and /tmp is memory.
 		(self.drive / "images").mkdir()
 
 	def zip(self, name, size=backup.MIN_BYTES):
@@ -53,6 +55,15 @@ class BackupFilesTest(unittest.TestCase):
 			pass
 		self.assertFalse(backup.readable(str(path)))
 		self.assertFalse(backup.readable(str(self.drive / "images" / "gone.zip")))
+
+	def test_whatever_zipfile_raises_on_a_damaged_archive_is_no_backup(self):
+		path = self.drive / "images" / "damaged.zip"
+		with zipfile.ZipFile(path, "w") as archive:
+			archive.writestr("rootfs.tar.bz2", b"x")
+		data = bytearray(path.read_bytes())
+		data[data.rindex(b"PK\x01\x02") + 6] = 99  # "Needs a zip version that does not exist": zipfile raises NotImplementedError.
+		path.write_bytes(data)
+		self.assertFalse(backup.readable(str(path)))
 
 	def test_prune_deletes_only_our_older_backups(self):
 		theirs = self.zip("openatv-8.0-box-backup-0_usb.zip")
