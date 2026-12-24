@@ -792,6 +792,10 @@ class AutoUpdater:
 		updateState(backups=prune(loadState().get("backups", []) + [path], int(cfg.backups.value)))
 		self.backupSlot = slot
 		self.endJob()
+		if slot is not None and not self.slotStillOpen(slot):
+			self.busy = False  # The slot stays open, so switching the automatic updates on again in time still installs.
+			log("The schedule changed during the backup, so nothing is installed now.")
+			return
 		if slot is not None:  # Someone may have switched the receiver on in the meantime.
 			reason = self.blockReason()
 			if reason:
@@ -801,6 +805,10 @@ class AutoUpdater:
 		self.runStarted = time()
 		self.addJob()
 		self.install(slot, callback)
+
+	def slotStillOpen(self, slot):
+		hour, minute = cfg.time.value
+		return cfg.enabled.value and not cfg.dryrun.value and current_slot(time(), selectedDays(), hour, minute, int(cfg.window.value) * 3600) == slot
 
 	def backupFailed(self, slot, code, message, callback):
 		self.busy = False

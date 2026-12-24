@@ -1301,6 +1301,48 @@ class BackupTest(PluginTest):
 		command = updater.console.answer("updated")
 		self.assertNotIn("--check", command)
 
+	def backupTakingUntil(self, seconds):
+		"""A run whose backup is done `seconds` after the slot. Returns the updater and the retry command, if any."""
+		updater = self.make()
+		self.now = SLOT + 600
+		updater.tick()
+		updater.console.answer("available")
+		self.now = SLOT + seconds
+		return updater
+
+	def test_a_backup_that_ends_after_the_window_installs_nothing(self):
+		for seconds, installs in ((3 * 3600 - 1, True), (3 * 3600, False), (3 * 3600 + 60, False)):
+			plugin.updateState(lastSlot=0)
+			updater = self.backupTakingUntil(seconds)
+			self.backupRan(updater)
+			self.assertEqual(len(updater.console.calls), int(installs), seconds)
+			self.assertEqual(updater.busy, installs, seconds)
+			if installs:
+				updater.console.answer("updated")
+			else:
+				self.assertEqual(plugin.job_manager.getPendingJobs(), [])
+				updater.tick()  # The window is over: the slot is given up, not run later.
+				self.assertEqual(plugin.loadState()["lastSlot"], SLOT)
+				self.assertEqual(updater.console.calls, [])
+
+	def test_switching_the_automatic_updates_off_during_the_backup_stops_before_the_install(self):
+		updater = self.backupTakingUntil(1200)
+		plugin.cfg.enabled.value = False
+		self.backupRan(updater)
+		self.assertEqual(updater.console.calls, [])
+		self.assertFalse(updater.busy)
+		self.assertFalse(plugin.loadState().get("lastSlot"))  # Not marked as done.
+		plugin.cfg.enabled.value = True
+		updater.tick()
+		self.assertNotIn("--check", updater.console.answer("updated"))  # Within the window it goes on, without a second backup.
+
+	def test_switching_on_the_test_mode_during_the_backup_stops_before_the_install(self):
+		updater = self.backupTakingUntil(1200)
+		plugin.cfg.dryrun.value = True
+		self.addCleanup(setattr, plugin.cfg.dryrun, "value", False)
+		self.backupRan(updater)
+		self.assertEqual(updater.console.calls, [])
+
 	def test_update_now_backs_up_once(self):
 		updater = self.make()
 		results = []
