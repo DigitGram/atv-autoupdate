@@ -174,13 +174,13 @@ def cmd_run(args):
 		log(f"{len(install)} updates are more than openATV's limit of {args.limit}. openATV recommends an online flash in that case, so nothing is installed.")
 		return result("error", "too_many", f"{len(install)} updates, more than the limit of {args.limit}", [len(install), args.limit], shown)
 
-	if args.dry_run or args.check:
-		return result("available", "available", f"{len(shown)} update(s) available", [len(shown)], shown)
-
-	free_mb = shutil.disk_usage("/").free // (1024 * 1024)
+	free_mb = shutil.disk_usage("/").free // (1024 * 1024)  # Before the backup: it would be for nothing.
 	if free_mb < MIN_FREE_MB:
 		log(f"Only {free_mb} MB free in flash, need {MIN_FREE_MB} MB.")
 		return result("error", "low_flash", f"Not enough free flash memory ({free_mb} MB)", [free_mb], shown)
+
+	if args.dry_run or args.check:
+		return result("available", "available", f"{len(shown)} update(s) available", [len(shown)], shown)
 
 	names = [package[0] for package in held]
 	rc = 0

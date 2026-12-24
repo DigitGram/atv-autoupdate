@@ -121,6 +121,12 @@ class RunnerTest(RunnerBase):
 		self.assertEqual(result["status"], "error")
 		self.assertNotIn("upgrade", self.calls())
 
+	def test_the_tests_and_the_check_before_a_backup_see_a_full_flash(self):
+		for flag in ("--dry-run", "--check"):
+			result = self.run_runner("run", "--box", "x", flag, ATVAU_MIN_FREE_MB=str(10 ** 9))
+			self.assertEqual(result["code"], "low_flash", flag)
+		self.assertNotIn("upgrade", self.calls())
+
 	def test_log_is_written(self):
 		self.run_runner("run", "--box", "vuuno4kse")
 		self.assertIn("Traffic light for vuuno4kse: green", (self.dir / "log").read_text())
