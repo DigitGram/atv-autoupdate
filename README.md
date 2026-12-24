@@ -67,8 +67,8 @@ size, the free memory and the download, but it does not wait for standby, record
 
 Switch on **Backup before updates** and the plugin saves openATV's own image backup to a hard disk or USB stick before
 it installs anything. It only does so when there is something to install. **No backup, no update:** if there is no
-drive with enough room, or the backup fails, nothing is installed and you are told. The finished file must open as a zip
-with content, which does not prove that a restore works. It keeps the last three (1 to 5,
+drive with enough room, or the backup fails, nothing is installed and you are told. The finished file must open as a zip and
+must not be empty, but that does not prove it can be restored. It keeps the last three (1 to 5,
 your choice) and only ever deletes backups it made itself. Restoring one is done by hand with openATV's software manager.
 
 The backups are in the `images` folder of the drive, for example `/media/hdd/images`. **Automatic** takes the hard disk

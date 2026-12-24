@@ -70,8 +70,8 @@ prüft Feed, Umfang, freien Speicher und Download, wartet aber nicht auf Standby
 Mit **Backup vor jedem Update** legt das Plugin mit openATVs eigener Image-Sicherung ein Backup auf Festplatte oder
 USB-Stick an, bevor es etwas installiert, und zwar nur, wenn es etwas zu installieren gibt. **Ohne Backup kein
 Update:** Fehlt ein Laufwerk mit genug Platz oder schlägt die Sicherung fehl, wird nichts installiert, und du erfährst
-es. Die fertige Datei muss sich als Zip mit Inhalt öffnen lassen, das beweist aber nicht, dass sich das Backup
-zurückspielen lässt. Aufbewahrt werden die letzten drei (1 bis 5, wie du willst). Gelöscht werden nur Backups, die das Plugin selbst
+es. Die fertige Zip-Datei muss sich öffnen lassen und darf nicht leer sein. Ob sich das Backup auch zurückspielen
+lässt, ist damit aber nicht bewiesen. Aufbewahrt werden die letzten drei (1 bis 5, wie du willst). Gelöscht werden nur Backups, die das Plugin selbst
 angelegt hat. Zurückgespielt wird von Hand mit der Softwareverwaltung von openATV.
 
 Die Backups liegen im Ordner `images` des Laufwerks, zum Beispiel `/media/hdd/images`. **Automatisch** nimmt zuerst die
