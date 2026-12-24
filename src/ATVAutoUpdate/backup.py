@@ -8,6 +8,7 @@ from glob import glob
 from os import listdir, remove
 from os.path import dirname, exists, getsize, isdir, ismount, join, realpath
 from shutil import disk_usage
+from zipfile import BadZipFile, ZipFile
 
 MEDIA = "/media"
 SKIP = ("net", "autofs", "upnp")
@@ -42,9 +43,19 @@ def zips(drive):
 	return set(glob(join(drive, "images", "*-backup-*.zip")))
 
 
+def readable(path):
+	"""A zip keeps its table of contents at the end, so opening it also catches a cut-off file. Reading
+	every byte to check the CRCs would take minutes on a slow stick, so a restore stays untested."""
+	try:
+		with ZipFile(path) as archive:
+			return bool(archive.namelist())
+	except (OSError, BadZipFile):
+		return False
+
+
 def newBackup(drive, before):
 	"""The zip openATV added since `before`, or "". openATV removes the zip itself when packing fails."""
-	found = [path for path in zips(drive) - before if getsize(path) >= MIN_BYTES]
+	found = [path for path in zips(drive) - before if getsize(path) >= MIN_BYTES and readable(path)]
 	return max(found) if found else ""
 
 

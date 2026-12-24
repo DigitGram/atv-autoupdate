@@ -3,6 +3,7 @@ import sys
 import tempfile
 import types
 import unittest
+import zipfile
 from pathlib import Path
 from unittest import mock
 
@@ -16,9 +17,17 @@ class BackupFilesTest(unittest.TestCase):
 		(self.drive / "images").mkdir()
 
 	def zip(self, name, size=backup.MIN_BYTES):
+		"""A real zip of about `size` bytes, stored without compression."""
 		path = self.drive / "images" / name
-		with open(path, "wb") as fd:
-			fd.truncate(size)
+		with zipfile.ZipFile(path, "w", zipfile.ZIP_STORED) as archive:
+			archive.writestr("rootfs.tar.bz2", bytes(size))
+		return str(path)
+
+	def broken(self, name, how):
+		"""A file of the right size and name that is no usable backup."""
+		path = Path(self.zip(name))
+		data = path.read_bytes()
+		path.write_bytes(bytes(len(data)) if how == "zeros" else data[:-1000])
 		return str(path)
 
 	def test_only_a_new_full_zip_counts(self):
@@ -29,6 +38,21 @@ class BackupFilesTest(unittest.TestCase):
 		self.assertEqual(backup.newBackup(str(self.drive), before), "")
 		new = self.zip("openatv-8.0-box-backup-3_usb.zip")
 		self.assertEqual(backup.newBackup(str(self.drive), before), new)
+
+	def test_a_broken_archive_is_no_backup(self):
+		before = backup.zips(str(self.drive))
+		for number, how in enumerate(("zeros", "cut off")):
+			self.broken(f"openatv-8.0-box-backup-{number}_usb.zip", how)
+		self.assertEqual(backup.newBackup(str(self.drive), before), "", "the broken ones must not count")
+		good = self.zip("openatv-8.0-box-backup-9_usb.zip")
+		self.assertEqual(backup.newBackup(str(self.drive), before), good)
+
+	def test_a_zip_without_entries_is_no_backup(self):
+		path = self.drive / "images" / "empty.zip"
+		with zipfile.ZipFile(path, "w"):
+			pass
+		self.assertFalse(backup.readable(str(path)))
+		self.assertFalse(backup.readable(str(self.drive / "images" / "gone.zip")))
 
 	def test_prune_deletes_only_our_older_backups(self):
 		theirs = self.zip("openatv-8.0-box-backup-0_usb.zip")
